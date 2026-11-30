@@ -2196,6 +2196,29 @@ impl<'a> UserManagementApi<'a> {
             .await
     }
 
+    /// Get a user by identity
+    ///
+    /// Get the user that holds an identity, by the identity's provider and its ID in that provider, as returned by [Get user identities](https://workos.com/docs/reference/authkit/identity/list).
+    pub async fn get_identity(&self, provider: &str, idp_id: &str) -> Result<User, Error> {
+        self.get_identity_with_options(provider, idp_id, None).await
+    }
+
+    /// Variant of [`Self::get_identity`] that accepts per-request [`crate::RequestOptions`].
+    pub async fn get_identity_with_options(
+        &self,
+        provider: &str,
+        idp_id: &str,
+        options: Option<&crate::RequestOptions>,
+    ) -> Result<User, Error> {
+        let provider = crate::client::path_segment(provider);
+        let idp_id = crate::client::path_segment(idp_id);
+        let path = format!("/user_management/users/identities/{provider}/{idp_id}");
+        let method = http::Method::GET;
+        self.client
+            .request_with_query_opts(method, &path, &(), options)
+            .await
+    }
+
     /// Get a user
     ///
     /// Get the details of an existing user.

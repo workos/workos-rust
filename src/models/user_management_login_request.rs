@@ -14,4 +14,7 @@ pub struct UserManagementLoginRequest {
     /// Array of [User Consent Options](https://workos.com/docs/reference/workos-connect/standalone/user-consent-options) to store with the session.
     #[serde(skip_serializing_if = "Option::is_none", default)]
     pub user_consent_options: Option<Vec<UserConsentOption>>,
+    /// The ID of the organization to bind the authorization to. The user must be an active member of it, and the organization picker is not shown.
+    #[serde(skip_serializing_if = "Option::is_none", default)]
+    pub organization_id: Option<String>,
 }
