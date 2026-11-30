@@ -4,8 +4,9 @@
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use http::{HeaderMap, Method};
-use serde::{Deserialize, Serialize};
+use http::header::USER_AGENT;
+use http::{HeaderMap, HeaderValue, Method};
+use serde::{Deserialize, Deserializer, Serialize};
 use tokio::sync::{Mutex, RwLock, watch};
 
 use crate::client::{Client, DEFAULT_BASE_URL};
@@ -31,10 +32,28 @@ pub struct Jwk {
 }
 
 /// A JWK Set (RFC 7517 §5).
+///
+/// Deserialization ignores each entry of `keys` that is not a JWK object or
+/// that has a typed member with an incorrect JSON type. Thus one entry that
+/// the SDK cannot use does not make the other keys unavailable.
 #[derive(Debug, Clone, Default, Deserialize, Serialize)]
 pub struct JwkSet {
+    #[serde(deserialize_with = "usable_jwks")]
     pub keys: Vec<Jwk>,
 }
+
+// RFC 7517 §5 tells implementations to ignore the keys in a set that they do
+// not understand or that are malformed. `keys` itself must be an array.
+fn usable_jwks<'de, D: Deserializer<'de>>(deserializer: D) -> Result<Vec<Jwk>, D::Error> {
+    let entries = Vec::<serde_json::Value>::deserialize(deserializer)?;
+    Ok(entries
+        .into_iter()
+        .filter_map(|entry| serde_json::from_value(entry).ok())
+        .collect())
+}
+
+/// The minimum time between two JWKS refreshes that an unknown `kid` starts.
+const KID_REFRESH_COOLDOWN: Duration = Duration::from_secs(30);
 
 /// Builds the JWKS URL for `client_id` against `base_url` (defaulting when empty).
 pub fn jwks_url(base_url: &str, client_id: &str) -> String {
@@ -50,6 +69,8 @@ pub fn jwks_url(base_url: &str, client_id: &str) -> String {
 struct Cached {
     set: Arc<JwkSet>,
     fetched_at: Instant,
+    /// `true` when a refresh fetched this set. `false` for a usual fetch.
+    refreshed: bool,
 }
 
 // Only callers overlapping an active fetch share its outcome. The sender is
@@ -61,6 +82,7 @@ pub struct JwksHelper {
     transport: SharedTransport,
     url: String,
     ttl: Duration,
+    kid_refresh_cooldown: Duration,
     cache: RwLock<Option<Cached>>,
     /// The in-flight fetch, if any. Cleared once that fetch completes, so a
     /// finished fetch is never mistaken for an active one.
@@ -78,6 +100,7 @@ impl JwksHelper {
             transport,
             url: jwks_url(base_url.as_ref(), client_id.as_ref()),
             ttl: Duration::from_secs(600),
+            kid_refresh_cooldown: KID_REFRESH_COOLDOWN,
             cache: RwLock::new(None),
             fetch_lock: Mutex::new(None),
         }
@@ -106,13 +129,14 @@ impl JwksHelper {
         {
             return Ok(c.set.clone());
         }
-        self.fetch_or_refresh(false, None).await
+        self.fetch_or_refresh(false, None, Duration::ZERO).await
     }
 
     async fn fetch_or_refresh(
         &self,
         refresh: bool,
         previous: Option<&Arc<JwkSet>>,
+        cooldown: Duration,
     ) -> Result<Arc<JwkSet>, Error> {
         let mut guard = self.fetch_lock.lock().await;
         // Only a fetch whose sender is still alive is in flight. A completed
@@ -133,10 +157,14 @@ impl JwksHelper {
                     .map_err(|_| Error::Jwt("JWKS fetch cancelled".into()))?;
             }
         }
-        // A successful fetch may have replaced the caller's observed keys.
+        // A successful fetch may have replaced the caller's observed keys. A
+        // refresh also uses the cached keys while the cooldown of the last
+        // successful refresh continues.
         if let Some(c) = self.cache.read().await.as_ref()
             && c.fetched_at.elapsed() < self.ttl
-            && (!refresh || !previous.is_some_and(|set| Arc::ptr_eq(set, &c.set)))
+            && (!refresh
+                || !previous.is_some_and(|set| Arc::ptr_eq(set, &c.set))
+                || (c.refreshed && c.fetched_at.elapsed() < cooldown))
         {
             return Ok(c.set.clone());
         }
@@ -144,7 +172,7 @@ impl JwksHelper {
         *guard = Some(receiver.clone());
         drop(guard);
 
-        let result = self.fetch_and_cache().await;
+        let result = self.fetch_and_cache(refresh).await;
         completion.send_replace(Some(
             result.as_ref().map(Arc::clone).map_err(ToString::to_string),
         ));
@@ -165,11 +193,15 @@ impl JwksHelper {
 
     // Only the active fetch calls this. Keep the last known-good cache
     // available to readers until a replacement has been fetched and parsed.
-    async fn fetch_and_cache(&self) -> Result<Arc<JwkSet>, Error> {
+    async fn fetch_and_cache(&self, refreshed: bool) -> Result<Arc<JwkSet>, Error> {
         let req = HttpRequest {
             method: Method::GET,
             url: self.url.clone(),
-            headers: HeaderMap::new(),
+            // The request identifies the SDK version. It has no API key.
+            headers: HeaderMap::from_iter([(
+                USER_AGENT,
+                HeaderValue::from_static(concat!("workos-rust/", env!("CARGO_PKG_VERSION"))),
+            )]),
             body: None,
         };
         let resp = self.transport.execute(req).await.map_err(Error::Network)?;
@@ -186,6 +218,7 @@ impl JwksHelper {
         *guard = Some(Cached {
             set: arc.clone(),
             fetched_at: Instant::now(),
+            refreshed,
         });
         Ok(arc)
     }
@@ -194,15 +227,21 @@ impl JwksHelper {
     /// share the in-flight result, including failures, rather than refetching.
     pub async fn refresh(&self) -> Result<Arc<JwkSet>, Error> {
         let previous = self.cache.read().await.as_ref().map(|c| c.set.clone());
-        self.refresh_if_unchanged(previous.as_ref()).await
+        self.fetch_or_refresh(true, previous.as_ref(), Duration::ZERO)
+            .await
     }
 
     /// Refresh only if the caller's observed key set has not been replaced.
+    /// Session verification calls this for a `kid` that the cached keys do not
+    /// have. After a successful refresh, the subsequent calls get the cached
+    /// keys until the cooldown ends, so unknown `kid` values cannot cause one
+    /// JWKS request for each token. A failed refresh has no cooldown.
     pub(crate) async fn refresh_if_unchanged(
         &self,
         previous: Option<&Arc<JwkSet>>,
     ) -> Result<Arc<JwkSet>, Error> {
-        self.fetch_or_refresh(true, previous).await
+        self.fetch_or_refresh(true, previous, self.kid_refresh_cooldown)
+            .await
     }
 }
 
@@ -338,6 +377,101 @@ mod tests {
         transport.fail.store(false, Ordering::SeqCst);
         assert!(helper.fetch().await.is_ok());
         assert_eq!(transport.requests.load(Ordering::SeqCst), 2);
+    }
+
+    #[tokio::test]
+    async fn unknown_kid_refreshes_wait_for_the_cooldown_of_the_last_refresh() {
+        let transport = Arc::new(YieldingTransport::default());
+        let helper = JwksHelper::with_transport(transport.clone(), "", "client_test");
+        let original = helper.fetch().await.unwrap();
+
+        // The first refresh after a usual fetch reaches the network.
+        let replacement = helper.refresh_if_unchanged(Some(&original)).await.unwrap();
+        assert!(!Arc::ptr_eq(&original, &replacement));
+        assert_eq!(transport.requests.load(Ordering::SeqCst), 2);
+
+        // In the cooldown, more refreshes get the cached keys.
+        for _ in 0..3 {
+            let cached = helper
+                .refresh_if_unchanged(Some(&replacement))
+                .await
+                .unwrap();
+            assert!(Arc::ptr_eq(&replacement, &cached));
+        }
+        assert!(Arc::ptr_eq(&replacement, &helper.fetch().await.unwrap()));
+        assert_eq!(transport.requests.load(Ordering::SeqCst), 2);
+
+        // The public refresh has no cooldown.
+        let explicit = helper.refresh().await.unwrap();
+        assert!(!Arc::ptr_eq(&replacement, &explicit));
+        assert_eq!(transport.requests.load(Ordering::SeqCst), 3);
+
+        // A failed refresh does not start a cooldown.
+        let mut helper = JwksHelper::with_transport(transport.clone(), "", "client_test");
+        let original = helper.fetch().await.unwrap();
+        transport.fail.store(true, Ordering::SeqCst);
+        assert!(helper.refresh_if_unchanged(Some(&original)).await.is_err());
+        assert!(helper.refresh_if_unchanged(Some(&original)).await.is_err());
+        assert_eq!(transport.requests.load(Ordering::SeqCst), 6);
+
+        // When the cooldown is at its end, a refresh reaches the network again.
+        transport.fail.store(false, Ordering::SeqCst);
+        helper.kid_refresh_cooldown = Duration::ZERO;
+        let first = helper.refresh_if_unchanged(Some(&original)).await.unwrap();
+        let second = helper.refresh_if_unchanged(Some(&first)).await.unwrap();
+        assert!(!Arc::ptr_eq(&first, &second));
+        assert_eq!(transport.requests.load(Ordering::SeqCst), 8);
+    }
+
+    #[test]
+    fn key_set_ignores_entries_that_are_not_usable_jwks() {
+        let set: JwkSet = serde_json::from_str(
+            r#"{"keys":[
+                "text", 42, null, true, [{"kid":"nested"}],
+                {"kid":7,"kty":"RSA"},
+                {"kid":"kty-is-a-list","kty":["EC"]},
+                {"kid":"alg-is-a-number","kty":"EC","alg":256},
+                {"kid":"use-is-an-object","kty":"RSA","use":{}},
+                {"kid":"rsa","kty":"RSA","alg":"RS256","use":"sig","n":"AQAB","e":"AQAB"},
+                {"kid":"ec","kty":"EC","crv":"P-256","x":"AA","y":"AA"},
+                {"kid":"okp","kty":"OKP","crv":"Ed25519","x":"AA"},
+                {"kid":"akp","kty":"AKP","alg":"ML-DSA-44","pub":"AA"},
+                {"kid":"future","kty":"FUTURE","params":{"levels":[1,2,3]}},
+                {"kty":"RSA","alg":null,"use":null},
+                {}
+            ]}"#,
+        )
+        .unwrap();
+        let kids: Vec<_> = set.keys.iter().map(|key| key.kid.as_deref()).collect();
+        assert_eq!(
+            kids,
+            [
+                Some("rsa"),
+                Some("ec"),
+                Some("okp"),
+                Some("akp"),
+                Some("future"),
+                None,
+                None
+            ]
+        );
+        // The keys that stay keep their members.
+        assert_eq!(set.keys[0].alg.as_deref(), Some("RS256"));
+        assert_eq!(set.keys[0].use_.as_deref(), Some("sig"));
+        assert_eq!(set.keys[1].other["crv"], "P-256");
+        assert_eq!(set.keys[4].other["params"]["levels"][2], 3);
+        assert!(set.keys[5].alg.is_none());
+
+        // The `keys` member is necessary, and it must be an array.
+        for document in [r#"{}"#, r#"{"keys":{}}"#, r#"{"keys":"rsa"}"#, r#"[]"#] {
+            assert!(serde_json::from_str::<JwkSet>(document).is_err());
+        }
+        assert!(
+            serde_json::from_str::<JwkSet>(r#"{"keys":[]}"#)
+                .unwrap()
+                .keys
+                .is_empty()
+        );
     }
 
     #[test]
