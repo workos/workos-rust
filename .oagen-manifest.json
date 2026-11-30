@@ -771,6 +771,7 @@
     "src/models/invalid_metadata_error_body.rs",
     "src/models/invalid_one_time_code_error_body.rs",
     "src/models/invalid_organization_id_error_body.rs",
+    "src/models/invalid_organization_membership_error_body.rs",
     "src/models/invalid_password_hash_error_body.rs",
     "src/models/invalid_pending_authentication_token_error_body.rs",
     "src/models/invalid_profile_oauth_error_body.rs",
@@ -959,6 +960,7 @@
     "src/models/radar_detection_stale_account_details.rs",
     "src/models/radar_detection_unrecognized_device_details.rs",
     "src/models/radar_email_challenge_code_session_authenticate_request.rs",
+    "src/models/radar_email_challenge_error_body.rs",
     "src/models/radar_list_entry_already_present_response.rs",
     "src/models/radar_sign_up_challenge_error_body.rs",
     "src/models/radar_sms_challenge_code_session_authenticate_request.rs",
@@ -1713,6 +1715,7 @@
     "tests/fixtures/invalid_metadata_error_body.json",
     "tests/fixtures/invalid_one_time_code_error_body.json",
     "tests/fixtures/invalid_organization_id_error_body.json",
+    "tests/fixtures/invalid_organization_membership_error_body.json",
     "tests/fixtures/invalid_password_hash_error_body.json",
     "tests/fixtures/invalid_pending_authentication_token_error_body.json",
     "tests/fixtures/invalid_profile_oauth_error_body.json",
@@ -1898,6 +1901,7 @@
     "tests/fixtures/radar_detection_stale_account_details.json",
     "tests/fixtures/radar_detection_unrecognized_device_details.json",
     "tests/fixtures/radar_email_challenge_code_session_authenticate_request.json",
+    "tests/fixtures/radar_email_challenge_error_body.json",
     "tests/fixtures/radar_list_entry_already_present_response.json",
     "tests/fixtures/radar_sign_up_challenge_error_body.json",
     "tests/fixtures/radar_sms_challenge_code_session_authenticate_request.json",
@@ -3232,6 +3236,14 @@
     "POST /widgets/token": {
       "sdkMethod": "create_token",
       "service": "widgets"
+    },
+    "GET /agents/registrations": {
+      "sdkMethod": "list_registrations",
+      "service": "agents"
+    },
+    "GET /user_management/users/identities/{provider}/{idp_id}": {
+      "sdkMethod": "get_identity",
+      "service": "user_management"
     }
   }
 }

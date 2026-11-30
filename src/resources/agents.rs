@@ -147,6 +147,46 @@ impl CreateValidateParams {
 }
 
 #[derive(Debug, Clone, Serialize)]
+pub struct ListRegistrationsParams {
+    /// An object ID that defines your place in the list. When the ID is not present, you are at the end of the list. For example, if you make a list request and receive 100 objects, ending with `"obj_123"`, your subsequent call can include `before="obj_123"` to fetch a new batch of objects before `"obj_123"`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub before: Option<String>,
+    /// An object ID that defines your place in the list. When the ID is not present, you are at the end of the list. For example, if you make a list request and receive 100 objects, ending with `"obj_123"`, your subsequent call can include `after="obj_123"` to fetch a new batch of objects after `"obj_123"`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub after: Option<String>,
+    /// Upper limit on the number of objects to return, between `1` and `100`.
+    ///
+    /// Defaults to `10`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub limit: Option<i64>,
+    /// Order the results by the creation time. Supported values are `"asc"` (ascending), `"desc"` (descending), and `"normal"` (descending with reversed cursor semantics where `before` fetches older records and `after` fetches newer records).
+    ///
+    /// Defaults to `desc`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub order: Option<PaginationOrder>,
+    /// Only return registrations whose agent identity is bound to this user.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub user_id: Option<String>,
+    /// Only return registrations belonging to this organization.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub organization_id: Option<String>,
+}
+
+impl Default for ListRegistrationsParams {
+    #[allow(deprecated)]
+    fn default() -> Self {
+        Self {
+            before: Default::default(),
+            after: Default::default(),
+            limit: Some(10),
+            order: Some(PaginationOrder::Desc),
+            user_id: Default::default(),
+            organization_id: Default::default(),
+        }
+    }
+}
+
+#[derive(Debug, Clone, Serialize)]
 pub struct ListInstancesParams {
     /// An object ID that defines your place in the list. When the ID is not present, you are at the end of the list. For example, if you make a list request and receive 100 objects, ending with `"obj_123"`, your subsequent call can include `before="obj_123"` to fetch a new batch of objects before `"obj_123"`.
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -470,6 +510,53 @@ impl<'a> AgentsApi<'a> {
         self.client
             .request_with_body_opts(method, &path, &params, Some(&params.body), options)
             .await
+    }
+
+    /// List agent registrations
+    ///
+    /// List the agent registrations in the environment of the API key used to authenticate the request, optionally filtered by organization or user.
+    pub async fn list_registrations(
+        &self,
+        params: ListRegistrationsParams,
+    ) -> Result<crate::pagination::Page<AgentRegistration>, Error> {
+        self.list_registrations_with_options(params, None).await
+    }
+
+    /// Variant of [`Self::list_registrations`] that accepts per-request [`crate::RequestOptions`].
+    pub async fn list_registrations_with_options(
+        &self,
+        params: ListRegistrationsParams,
+        options: Option<&crate::RequestOptions>,
+    ) -> Result<crate::pagination::Page<AgentRegistration>, Error> {
+        let path = "/agents/registrations".to_string();
+        let method = http::Method::GET;
+        self.client
+            .request_with_query_opts(method, &path, &params, options)
+            .await
+    }
+
+    /// Returns an async [`futures_util::Stream`] that yields every `AgentRegistration`
+    /// across all pages, advancing the `after` cursor under the hood.
+    ///
+    /// ```ignore
+    /// use futures_util::TryStreamExt;
+    /// let all: Vec<AgentRegistration> = self
+    ///     .list_registrations_auto_paging(params)
+    ///     .try_collect()
+    ///     .await?;
+    /// ```
+    pub fn list_registrations_auto_paging(
+        &self,
+        params: ListRegistrationsParams,
+    ) -> impl futures_util::Stream<Item = Result<AgentRegistration, Error>> + '_ {
+        crate::pagination::auto_paginate_pages(move |after| {
+            let mut params = params.clone();
+            params.after = after;
+            async move {
+                let page = self.list_registrations(params).await?;
+                Ok((page.data, page.list_metadata.after))
+            }
+        })
     }
 
     /// Get an agent registration
