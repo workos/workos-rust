@@ -407,20 +407,35 @@ mod tests {
         assert_eq!(transport.requests.load(Ordering::SeqCst), 3);
 
         // A failed refresh does not start a cooldown.
-        let mut helper = JwksHelper::with_transport(transport.clone(), "", "client_test");
+        let helper = JwksHelper::with_transport(transport.clone(), "", "client_test");
         let original = helper.fetch().await.unwrap();
         transport.fail.store(true, Ordering::SeqCst);
         assert!(helper.refresh_if_unchanged(Some(&original)).await.is_err());
         assert!(helper.refresh_if_unchanged(Some(&original)).await.is_err());
         assert_eq!(transport.requests.load(Ordering::SeqCst), 6);
 
-        // When the cooldown is at its end, a refresh reaches the network again.
+        // The cooldown stays at its usual value. Only the age of the last
+        // refresh changes. Before the end of the cooldown, a refresh gets the
+        // cached keys.
         transport.fail.store(false, Ordering::SeqCst);
-        helper.kid_refresh_cooldown = Duration::ZERO;
         let first = helper.refresh_if_unchanged(Some(&original)).await.unwrap();
+        assert_eq!(transport.requests.load(Ordering::SeqCst), 7);
+        set_cache_age(&helper, KID_REFRESH_COOLDOWN / 2).await;
+        let cached = helper.refresh_if_unchanged(Some(&first)).await.unwrap();
+        assert!(Arc::ptr_eq(&first, &cached));
+        assert_eq!(transport.requests.load(Ordering::SeqCst), 7);
+
+        // When the cooldown is at its end, a refresh reaches the network again.
+        set_cache_age(&helper, KID_REFRESH_COOLDOWN).await;
         let second = helper.refresh_if_unchanged(Some(&first)).await.unwrap();
         assert!(!Arc::ptr_eq(&first, &second));
         assert_eq!(transport.requests.load(Ordering::SeqCst), 8);
+    }
+
+    // Sets the age of the cached key set. The cooldown and the TTL do not change.
+    async fn set_cache_age(helper: &JwksHelper, age: Duration) {
+        let fetched_at = Instant::now().checked_sub(age).unwrap();
+        helper.cache.write().await.as_mut().unwrap().fetched_at = fetched_at;
     }
 
     #[test]
