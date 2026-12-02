@@ -3,8 +3,9 @@
 //!
 //! - Seal/unseal: AES-256-GCM with a 32-byte key derived from a 64-char hex
 //!   password. Nonce is prepended to ciphertext, then base64-encoded.
-//! - Authenticate: verifies the access token's RS256 signature against the
-//!   client's environment JWKS, then validates expiration and identity binding.
+//! - Authenticate: verifies the access token's RS256 or ES256 signature against
+//!   the client's environment JWKS, then validates expiration and identity
+//!   binding. The SDK accepts no other signature algorithm.
 //!   Offline verification does not detect revocation before token expiration.
 //! - Refresh: trades the refresh token at `/user_management/authenticate`
 //!   and re-seals the new session.
@@ -19,9 +20,42 @@ use serde::{Deserialize, Serialize};
 
 use crate::client::Client;
 use crate::error::Error;
+use crate::helpers::jwks::Jwk;
 use crate::helpers::util::random_bytes;
 use crate::models::{AuthenticateResponseImpersonator, User};
 use crate::secret::SecretString;
+
+/// A signature algorithm that a session access token can use, and the one JWK
+/// key type that can verify it.
+struct AllowedAlgorithm {
+    algorithm: Algorithm,
+    /// The JWS `alg` value. An `alg` member of the JWK must be equal to it.
+    name: &'static str,
+    /// The JWK `kty` value that the algorithm requires.
+    kty: &'static str,
+    /// Builds the verification key from a JWK that has this `kty` value.
+    decoding_key: fn(&Jwk) -> Option<DecodingKey>,
+}
+
+/// The fixed allow-list of signature algorithms. The token header selects one
+/// entry. The token, the JWKS and the caller cannot add an entry.
+const ALLOWED_ALGORITHMS: [AllowedAlgorithm; 2] = [
+    AllowedAlgorithm {
+        algorithm: Algorithm::RS256,
+        name: "RS256",
+        kty: "RSA",
+        decoding_key: rs256_decoding_key,
+    },
+    AllowedAlgorithm {
+        algorithm: Algorithm::ES256,
+        name: "ES256",
+        kty: "EC",
+        decoding_key: es256_decoding_key,
+    },
+];
+
+/// The byte length of one P-256 coordinate.
+const P256_COORDINATE_LEN: usize = 32;
 
 /// Unsealed session cookie payload.
 ///
@@ -223,9 +257,15 @@ impl<'a> SessionManager<'a> {
             .filter(|c| !c.client_id().is_empty())
             .ok_or_else(invalid)?;
         let header = decode_header(token).map_err(|_| invalid())?;
-        if header.alg != Algorithm::RS256 {
+        // RFC 7515 section 4.1.11: a `crit` header lists extensions that the
+        // verifier must understand. The SDK understands no extension.
+        if has_crit_header(token) {
             return Err(invalid());
         }
+        let allowed = ALLOWED_ALGORITHMS
+            .iter()
+            .find(|allowed| allowed.algorithm == header.alg)
+            .ok_or_else(invalid)?;
         let kid = header
             .kid
             .filter(|kid| !kid.is_empty())
@@ -233,17 +273,22 @@ impl<'a> SessionManager<'a> {
         let jwks = client.session_jwks();
         let mut set = jwks.fetch().await?;
         if !set.keys.iter().any(|key| key.kid.as_deref() == Some(&kid)) {
-            // A new signing key may have appeared since the cached fetch.
+            // A new signing key may have appeared since the cached fetch. The
+            // helper limits how frequently an unknown `kid` starts a refresh.
             set = jwks.refresh_if_unchanged(Some(&set)).await?;
         }
-        let mut matching = set
-            .keys
-            .iter()
-            .filter(|key| key.kid.as_deref() == Some(&kid));
+        // The key must have the `kid` of the token and the key type that the
+        // algorithm of the token requires. Thus a token cannot use an EC key
+        // with RS256 or an RSA key with ES256. An RSA key and an EC key can
+        // share a `kid`: each algorithm then selects its own key. A key with
+        // a different `kid` or key type has no effect.
+        let mut matching = set.keys.iter().filter(|key| {
+            key.kid.as_deref() == Some(&kid) && key.kty.as_deref() == Some(allowed.kty)
+        });
         let key = matching.next().ok_or_else(invalid)?;
+        // Two keys with the same `kid` and key type are ambiguous.
         if matching.next().is_some()
-            || key.kty.as_deref() != Some("RSA")
-            || key.alg.as_deref().is_some_and(|alg| alg != "RS256")
+            || key.alg.as_deref().is_some_and(|alg| alg != allowed.name)
             || key.use_.as_deref().is_some_and(|usage| usage != "sig")
         {
             return Err(invalid());
@@ -254,9 +299,10 @@ impl<'a> SessionManager<'a> {
                 return Err(invalid());
             }
         }
-        let jwk = serde_json::from_value(serde_json::to_value(key)?).map_err(|_| invalid())?;
-        let decoding_key = DecodingKey::from_jwk(&jwk).map_err(|_| invalid())?;
-        let mut validation = Validation::new(Algorithm::RS256);
+        let decoding_key = (allowed.decoding_key)(key).ok_or_else(invalid)?;
+        // The algorithm comes from the allow-list. The verifier accepts an
+        // ES256 signature only in the JWS form: `r || s`, 64 bytes.
+        let mut validation = Validation::new(allowed.algorithm);
         validation.set_required_spec_claims(&["exp", "sub"]);
         // Expiration is checked only after signature verification so a genuinely
         // expired token can signal refresh. Preserve strict, zero-leeway expiry.
@@ -397,6 +443,46 @@ impl<'a> SessionManager<'a> {
         }
         Ok(url.into())
     }
+}
+
+/// Returns `false` only when the protected header of `token` is a JSON object
+/// that has no `crit` member.
+fn has_crit_header(token: &str) -> bool {
+    let header = token.split('.').next().unwrap_or_default();
+    URL_SAFE_NO_PAD
+        .decode(header)
+        .ok()
+        .and_then(|json| {
+            serde_json::from_slice::<serde_json::Map<String, serde_json::Value>>(&json).ok()
+        })
+        .is_none_or(|header| header.contains_key("crit"))
+}
+
+/// Builds the RS256 verification key from an RSA JWK. A key that the JWT
+/// library cannot read gives `None`.
+fn rs256_decoding_key(key: &Jwk) -> Option<DecodingKey> {
+    let jwk = serde_json::from_value(serde_json::to_value(key).ok()?).ok()?;
+    DecodingKey::from_jwk(&jwk).ok()
+}
+
+/// Builds the ES256 verification key from an EC JWK. RFC 7518 section 6.2.1
+/// requires the curve name and two coordinates of the full curve size. A key
+/// on a different curve or with a short coordinate gives `None`.
+fn es256_decoding_key(key: &Jwk) -> Option<DecodingKey> {
+    let member = |name: &str| key.other.get(name).and_then(|value| value.as_str());
+    if member("crv") != Some("P-256") {
+        return None;
+    }
+    let (x, y) = (member("x")?, member("y")?);
+    let full_size = |coordinate: &str| {
+        URL_SAFE_NO_PAD
+            .decode(coordinate)
+            .is_ok_and(|bytes| bytes.len() == P256_COORDINATE_LEN)
+    };
+    if !full_size(x) || !full_size(y) {
+        return None;
+    }
+    DecodingKey::from_ec_components(x, y).ok()
 }
 
 /// Convenience: unseal + authenticate without constructing a manager.
