@@ -722,6 +722,42 @@ async fn mixed_jwks_authenticates_rs256_and_es256_tokens_in_both_key_orders() {
 }
 
 #[tokio::test]
+async fn rsa_and_ec_keys_that_share_a_kid_each_verify_their_own_algorithm() {
+    let ec = EcKey::p256();
+    let mut rsa = keys()["trusted"]["jwk"].clone();
+    rsa["kid"] = json!("shared");
+    for keys in [
+        json!([rsa.clone(), ec.jwk("shared")]),
+        json!([ec.jwk("shared"), rsa.clone()]),
+    ] {
+        let (server, client) = setup().await;
+        serve_keys(&server, json!({"keys":keys}), 1).await;
+        let rs256 = session(token(&claims(), "trusted", Some("shared")));
+        assert_authenticated(authenticate(&client, &rs256).await);
+        let es256 = session(es256_token(&claims(), &ec, "shared"));
+        assert_authenticated(authenticate(&client, &es256).await);
+
+        // Each algorithm verifies with its own key type only.
+        let rs256_with_ec_signature = jws("RS256", "shared", &claims(), |message| ec.sign(message));
+        assert_rejected(authenticate(&client, &session(rs256_with_ec_signature)).await);
+        let es256_with_rsa_signature = jws("ES256", "shared", &claims(), |message| {
+            rsa_sign("trusted", message)
+        });
+        assert_rejected(authenticate(&client, &session(es256_with_rsa_signature)).await);
+    }
+
+    // A second EC key with the same `kid` makes the ES256 key ambiguous. The
+    // RS256 key stays unique.
+    let (server, client) = setup().await;
+    let jwks = json!({"keys":[rsa, ec.jwk("shared"), EcKey::p256().jwk("shared")]});
+    serve_keys(&server, jwks, 1).await;
+    let rs256 = session(token(&claims(), "trusted", Some("shared")));
+    assert_authenticated(authenticate(&client, &rs256).await);
+    let es256 = session(es256_token(&claims(), &ec, "shared"));
+    assert_rejected(authenticate(&client, &es256).await);
+}
+
+#[tokio::test]
 async fn keys_that_the_sdk_cannot_use_are_ignored() {
     let ec = EcKey::p256();
     let usable = vec![keys()["trusted"]["jwk"].clone(), ec.jwk("ec")];
@@ -1072,8 +1108,6 @@ async fn keys_bound_to_a_different_algorithm_use_or_curve_are_rejected() {
         jwk["alg"] = json!(alg);
         jwk
     };
-    let mut rsa_with_ec_kid = keys()["trusted"]["jwk"].clone();
-    rsa_with_ec_kid["kid"] = json!("ec");
     // The correct point, divided into 31 and 33 bytes. The coordinates give
     // the same 64 bytes when they are joined.
     let mut divided_incorrectly = ec.jwk("ec");
@@ -1085,9 +1119,8 @@ async fn keys_bound_to_a_different_algorithm_use_or_curve_are_rejected() {
         (json!([rsa_with_alg("ES256")]), &rs256),
         (json!([rsa_with_alg("PS256")]), &rs256),
         (json!([rsa_with_alg("rs256")]), &rs256),
-        // Two keys with the `kid` of the token.
+        // Two EC keys with the `kid` of the token.
         (json!([ec.jwk("ec"), EcKey::p256().jwk("ec")]), &es256),
-        (json!([ec.jwk("ec"), rsa_with_ec_kid]), &es256),
     ] {
         let (server, client) = setup().await;
         serve_keys(&server, json!({"keys":keys}), 1).await;

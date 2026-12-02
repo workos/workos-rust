@@ -277,16 +277,17 @@ impl<'a> SessionManager<'a> {
             // helper limits how frequently an unknown `kid` starts a refresh.
             set = jwks.refresh_if_unchanged(Some(&set)).await?;
         }
-        let mut matching = set
-            .keys
-            .iter()
-            .filter(|key| key.kid.as_deref() == Some(&kid));
+        // The key must have the `kid` of the token and the key type that the
+        // algorithm of the token requires. Thus a token cannot use an EC key
+        // with RS256 or an RSA key with ES256. An RSA key and an EC key can
+        // share a `kid`: each algorithm then selects its own key. A key with
+        // a different `kid` or key type has no effect.
+        let mut matching = set.keys.iter().filter(|key| {
+            key.kid.as_deref() == Some(&kid) && key.kty.as_deref() == Some(allowed.kty)
+        });
         let key = matching.next().ok_or_else(invalid)?;
-        // The selected key must have the key type that the algorithm of the
-        // token requires. Thus a token cannot use an EC key with RS256 or an
-        // RSA key with ES256. A key with a different `kid` has no effect.
+        // Two keys with the same `kid` and key type are ambiguous.
         if matching.next().is_some()
-            || key.kty.as_deref() != Some(allowed.kty)
             || key.alg.as_deref().is_some_and(|alg| alg != allowed.name)
             || key.use_.as_deref().is_some_and(|usage| usage != "sig")
         {
