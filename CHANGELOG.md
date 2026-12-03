@@ -5,6 +5,26 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.8.0](https://github.com/workos/workos-rust/compare/v3.7.0...v3.8.0) (2026-12-03)
+
+
+### Features
+
+* **agents:** Add endpoint `GET /agents/registrations` ([#184](https://github.com/workos/workos-rust/issues/184)) ([c8ae46f](https://github.com/workos/workos-rust/commit/c8ae46fc27e9ec34c8193cfa6a9b5b99f00298a8))
+* **connect:** Add Connect API surface ([#184](https://github.com/workos/workos-rust/issues/184)) ([c8ae46f](https://github.com/workos/workos-rust/commit/c8ae46fc27e9ec34c8193cfa6a9b5b99f00298a8))
+* **organizations:** Add organization API surface ([#184](https://github.com/workos/workos-rust/issues/184)) ([c8ae46f](https://github.com/workos/workos-rust/commit/c8ae46fc27e9ec34c8193cfa6a9b5b99f00298a8))
+* **sso:** Add SSO API surface ([#182](https://github.com/workos/workos-rust/issues/182)) ([88642f3](https://github.com/workos/workos-rust/commit/88642f3ffe45e6f9340c01d7985e5b1cd3785f40))
+* **user_management:** Add user management API surface ([#184](https://github.com/workos/workos-rust/issues/184)) ([c8ae46f](https://github.com/workos/workos-rust/commit/c8ae46fc27e9ec34c8193cfa6a9b5b99f00298a8))
+* **webhooks:** Add webhook API surface ([#182](https://github.com/workos/workos-rust/issues/182)) ([88642f3](https://github.com/workos/workos-rust/commit/88642f3ffe45e6f9340c01d7985e5b1cd3785f40))
+
+
+### Bug Fixes
+
+* **connect:** Change errors for endpoint `POST /authkit/oauth2/complete` ([#184](https://github.com/workos/workos-rust/issues/184)) ([c8ae46f](https://github.com/workos/workos-rust/commit/c8ae46fc27e9ec34c8193cfa6a9b5b99f00298a8))
+* **events:** Updated model `EventSchema` ([#182](https://github.com/workos/workos-rust/issues/182)) ([88642f3](https://github.com/workos/workos-rust/commit/88642f3ffe45e6f9340c01d7985e5b1cd3785f40))
+* **session:** accept ES256 access tokens and ignore unknown JWKS keys ([#185](https://github.com/workos/workos-rust/issues/185)) ([25aa639](https://github.com/workos/workos-rust/commit/25aa6393f49d2ee6d6ae0e6ff1acb9cac88472e8))
+* **user_management:** Change errors for endpoint `POST /user_management/authenticate` ([#184](https://github.com/workos/workos-rust/issues/184)) ([c8ae46f](https://github.com/workos/workos-rust/commit/c8ae46fc27e9ec34c8193cfa6a9b5b99f00298a8))
+
 ## [3.7.0](https://github.com/workos/workos-rust/compare/v3.6.0...v3.7.0) (2026-11-13)
 
 ### Bug Fixes
