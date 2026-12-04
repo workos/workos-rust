@@ -2437,6 +2437,35 @@ async fn client_secret_is_refused_for_a_workload_identity_client() {
         .await;
 }
 
+/// The generated sign-in methods ask the client for the secret, so a workload
+/// identity client is refused before the provider, the token endpoint, or the
+/// API is called.
+#[tokio::test]
+async fn sign_in_methods_are_refused_for_a_workload_identity_client() {
+    let workload = WorkloadClient::start().await;
+
+    let result = workload
+        .client
+        .user_management()
+        .authenticate_with_password(
+            crate::resources::user_management::AuthenticateWithPasswordParams {
+                email: "user@example.com".into(),
+                password: "password".into(),
+                invitation_token: None,
+                ip_address: None,
+                device_id: None,
+                user_agent: None,
+                signals_id: None,
+                radar_auth_attempt_id: None,
+            },
+        )
+        .await;
+
+    workload
+        .assert_refused("authenticate_with_password", result.map(|_| ()))
+        .await;
+}
+
 #[tokio::test]
 async fn authkit_pkce_code_exchange_is_refused_for_a_workload_identity_client() {
     let workload = WorkloadClient::start().await;

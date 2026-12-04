@@ -1333,8 +1333,9 @@ impl<'a> UserManagementApi<'a> {
         if !self.client.client_id().is_empty() {
             body["client_id"] = serde_json::Value::String(self.client.client_id().to_string());
         }
-        if !self.client.api_key().is_empty() {
-            body["client_secret"] = serde_json::Value::String(self.client.api_key().to_string());
+        let client_secret = self.client.client_secret("authenticate_with_password")?;
+        if let Some(client_secret) = client_secret {
+            body["client_secret"] = serde_json::Value::String(client_secret.to_string());
         }
         #[derive(Serialize)]
         struct EmptyQuery {}
@@ -1374,8 +1375,9 @@ impl<'a> UserManagementApi<'a> {
         if !self.client.client_id().is_empty() {
             body["client_id"] = serde_json::Value::String(self.client.client_id().to_string());
         }
-        if !self.client.api_key().is_empty() {
-            body["client_secret"] = serde_json::Value::String(self.client.api_key().to_string());
+        let client_secret = self.client.client_secret("authenticate_with_code")?;
+        if let Some(client_secret) = client_secret {
+            body["client_secret"] = serde_json::Value::String(client_secret.to_string());
         }
         #[derive(Serialize)]
         struct EmptyQuery {}
@@ -1414,8 +1416,11 @@ impl<'a> UserManagementApi<'a> {
         if !self.client.client_id().is_empty() {
             body["client_id"] = serde_json::Value::String(self.client.client_id().to_string());
         }
-        if !self.client.api_key().is_empty() {
-            body["client_secret"] = serde_json::Value::String(self.client.api_key().to_string());
+        let client_secret = self
+            .client
+            .client_secret("authenticate_with_refresh_token")?;
+        if let Some(client_secret) = client_secret {
+            body["client_secret"] = serde_json::Value::String(client_secret.to_string());
         }
         #[derive(Serialize)]
         struct EmptyQuery {}
@@ -1456,8 +1461,9 @@ impl<'a> UserManagementApi<'a> {
         if !self.client.client_id().is_empty() {
             body["client_id"] = serde_json::Value::String(self.client.client_id().to_string());
         }
-        if !self.client.api_key().is_empty() {
-            body["client_secret"] = serde_json::Value::String(self.client.api_key().to_string());
+        let client_secret = self.client.client_secret("authenticate_with_magic_auth")?;
+        if let Some(client_secret) = client_secret {
+            body["client_secret"] = serde_json::Value::String(client_secret.to_string());
         }
         #[derive(Serialize)]
         struct EmptyQuery {}
@@ -1496,8 +1502,11 @@ impl<'a> UserManagementApi<'a> {
         if !self.client.client_id().is_empty() {
             body["client_id"] = serde_json::Value::String(self.client.client_id().to_string());
         }
-        if !self.client.api_key().is_empty() {
-            body["client_secret"] = serde_json::Value::String(self.client.api_key().to_string());
+        let client_secret = self
+            .client
+            .client_secret("authenticate_with_email_verification")?;
+        if let Some(client_secret) = client_secret {
+            body["client_secret"] = serde_json::Value::String(client_secret.to_string());
         }
         #[derive(Serialize)]
         struct EmptyQuery {}
@@ -1536,8 +1545,9 @@ impl<'a> UserManagementApi<'a> {
         if !self.client.client_id().is_empty() {
             body["client_id"] = serde_json::Value::String(self.client.client_id().to_string());
         }
-        if !self.client.api_key().is_empty() {
-            body["client_secret"] = serde_json::Value::String(self.client.api_key().to_string());
+        let client_secret = self.client.client_secret("authenticate_with_totp")?;
+        if let Some(client_secret) = client_secret {
+            body["client_secret"] = serde_json::Value::String(client_secret.to_string());
         }
         #[derive(Serialize)]
         struct EmptyQuery {}
@@ -1576,8 +1586,11 @@ impl<'a> UserManagementApi<'a> {
         if !self.client.client_id().is_empty() {
             body["client_id"] = serde_json::Value::String(self.client.client_id().to_string());
         }
-        if !self.client.api_key().is_empty() {
-            body["client_secret"] = serde_json::Value::String(self.client.api_key().to_string());
+        let client_secret = self
+            .client
+            .client_secret("authenticate_with_organization_selection")?;
+        if let Some(client_secret) = client_secret {
+            body["client_secret"] = serde_json::Value::String(client_secret.to_string());
         }
         #[derive(Serialize)]
         struct EmptyQuery {}
@@ -1653,8 +1666,11 @@ impl<'a> UserManagementApi<'a> {
         if !self.client.client_id().is_empty() {
             body["client_id"] = serde_json::Value::String(self.client.client_id().to_string());
         }
-        if !self.client.api_key().is_empty() {
-            body["client_secret"] = serde_json::Value::String(self.client.api_key().to_string());
+        let client_secret = self
+            .client
+            .client_secret("authenticate_with_radar_email_challenge")?;
+        if let Some(client_secret) = client_secret {
+            body["client_secret"] = serde_json::Value::String(client_secret.to_string());
         }
         #[derive(Serialize)]
         struct EmptyQuery {}
@@ -1695,8 +1711,11 @@ impl<'a> UserManagementApi<'a> {
         if !self.client.client_id().is_empty() {
             body["client_id"] = serde_json::Value::String(self.client.client_id().to_string());
         }
-        if !self.client.api_key().is_empty() {
-            body["client_secret"] = serde_json::Value::String(self.client.api_key().to_string());
+        let client_secret = self
+            .client
+            .client_secret("authenticate_with_radar_sms_challenge")?;
+        if let Some(client_secret) = client_secret {
+            body["client_secret"] = serde_json::Value::String(client_secret.to_string());
         }
         #[derive(Serialize)]
         struct EmptyQuery {}
