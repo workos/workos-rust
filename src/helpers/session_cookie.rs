@@ -136,7 +136,13 @@
 //!   the request headers. Subtract the size of the other request headers and
 //!   cookies. If the limit counts the full header line, also subtract 10
 //!   bytes: the text `Cookie: ` and the line end. Subtract 2 bytes for the
-//!   `; ` between the session cookies and the other cookies.
+//!   `; ` between the session cookies and the other cookies. In HTTP/2, a
+//!   client can send each cookie as one header field with the name `cookie`.
+//!   The limit of an HTTP/2 server can count each header field as its name,
+//!   its value and 32 bytes. For such a limit, subtract 38 bytes more for
+//!   each cookie of the session. The 38 bytes are the 6 bytes of the name
+//!   `cookie` and the 32 bytes. The cookies of the session are the head
+//!   cookie and each chunk cookie.
 //! - The response limit. Find the limit of your server and of each proxy for
 //!   the response headers. Subtract the size of the other response headers.
 //!   Subtract 174 bytes for each cookie of the session: the text
@@ -155,10 +161,10 @@
 //! For an HTTP/2 request, the setting is
 //! `hyper::server::conn::http2::Builder::max_header_list_size`. Its default
 //! is 16,384 bytes, and the header list of one request must be smaller. Each
-//! header field counts as its name, its value and 32 bytes. In HTTP/2, a
-//! client can send each cookie as one header field. hyper has no setting
-//! that limits the response headers. A proxy between the browser and the
-//! application has its own limits.
+//! header field counts as its name, its value and 32 bytes. Thus the 38 bytes
+//! for each cookie of the session are necessary for this limit. hyper has no
+//! setting that limits the response headers. A proxy between the browser and
+//! the application has its own limits.
 //!
 //! # Deploy sequence
 //!
