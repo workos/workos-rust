@@ -12,6 +12,7 @@ pub mod passwordless;
 pub mod pkce;
 pub mod public_client;
 pub mod session;
+pub mod session_cookie;
 pub mod sso_helpers;
 pub(crate) mod util;
 pub mod vault_crypto;
@@ -31,6 +32,10 @@ pub use public_client::PublicClient;
 pub use session::{
     SessionData, SessionManager, SessionRefreshOptions, SessionRefreshResult, SessionState, seal,
     seal_session, unseal, unseal_session,
+};
+pub use session_cookie::{
+    DEFAULT_MAX_COOKIE_SIZE, SplitSessionCookieResult, join_session_cookie, session_cookie_names,
+    split_session_cookie, split_session_cookie_with_max_cookie_size,
 };
 pub use sso_helpers::{
     SsoAuthorizationUrlParams, SsoHelper, SsoLogoutUrlParams, SsoPkceAuthorizationUrl,
