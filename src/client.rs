@@ -621,12 +621,20 @@ fn is_safe_method(m: &Method) -> bool {
     matches!(*m, Method::GET | Method::HEAD | Method::OPTIONS)
 }
 
+/// Longest time the retry loop will sleep on a server-supplied `Retry-After`.
+/// Larger values are clamped so a misbehaving server or proxy cannot park the
+/// calling task for hours.
+const MAX_RETRY_AFTER: Duration = Duration::from_secs(60);
+
 /// Parse a `Retry-After` header value into a [`Duration`]. Supports the
 /// integer-seconds form; HTTP-date is left to upstream callers (the API
-/// uses seconds in practice).
+/// uses seconds in practice). The result is clamped to [`MAX_RETRY_AFTER`].
 pub(crate) fn retry_after(headers: &HeaderMap) -> Option<Duration> {
     let raw = headers.get(RETRY_AFTER)?.to_str().ok()?;
-    raw.trim().parse::<u64>().ok().map(Duration::from_secs)
+    raw.trim()
+        .parse::<u64>()
+        .ok()
+        .map(|s| Duration::from_secs(s).min(MAX_RETRY_AFTER))
 }
 
 pub(crate) fn backoff_delay(attempt: u32, jitter: bool) -> Duration {
@@ -809,8 +817,25 @@ fn default_transport(_timeout: Duration) -> SharedTransport {
 
 #[cfg(test)]
 mod tests {
-    use super::{path_segment, validate_path};
+    use super::{path_segment, retry_after, validate_path};
     use crate::Error;
+    use http::{HeaderMap, HeaderValue, header::RETRY_AFTER};
+    use std::time::Duration;
+
+    #[test]
+    fn retry_after_is_capped_at_sixty_seconds() {
+        let with = |v: &'static str| {
+            let mut h = HeaderMap::new();
+            h.insert(RETRY_AFTER, HeaderValue::from_static(v));
+            retry_after(&h)
+        };
+        assert_eq!(with("30"), Some(Duration::from_secs(30)));
+        assert_eq!(with("60"), Some(Duration::from_secs(60)));
+        assert_eq!(with("3600"), Some(Duration::from_secs(60)));
+        assert_eq!(with("18446744073709551615"), Some(Duration::from_secs(60)));
+        assert_eq!(with("soon"), None);
+        assert_eq!(retry_after(&HeaderMap::new()), None);
+    }
 
     #[test]
     fn validate_path_rejects_empty_and_whatwg_dot_segments() {
