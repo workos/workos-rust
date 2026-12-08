@@ -13,6 +13,218 @@ pub struct PipesApi<'a> {
 }
 
 #[derive(Debug, Clone, Serialize)]
+pub struct ListOrganizationDataIntegrationConfigurationsParams {
+    /// Select the provider configuration for `user` connections or `organization` shared connections. Defaults to `user`; never falls back to the other ownership.
+    ///
+    /// Defaults to `user`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub ownership: Option<PipesOwnership>,
+}
+
+impl Default for ListOrganizationDataIntegrationConfigurationsParams {
+    #[allow(deprecated)]
+    fn default() -> Self {
+        Self {
+            ownership: Some(PipesOwnership::User),
+        }
+    }
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct UpdateOrganizationDataIntegrationConfigurationParams {
+    /// Select the provider configuration for `user` connections or `organization` shared connections. Defaults to `user`; never falls back to the other ownership.
+    ///
+    /// Defaults to `user`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub ownership: Option<PipesOwnership>,
+    /// Request body sent with this call.
+    ///
+    /// Required.
+    #[serde(skip)]
+    pub body: ConfigureDataIntegrationBody,
+}
+
+impl UpdateOrganizationDataIntegrationConfigurationParams {
+    /// Construct a new `UpdateOrganizationDataIntegrationConfigurationParams` with the required fields set.
+    #[allow(deprecated)]
+    pub fn new(body: ConfigureDataIntegrationBody) -> Self {
+        Self {
+            ownership: Some(PipesOwnership::User),
+            body,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Default, Serialize)]
+pub struct GetOrganizationConnectedAccountParams {
+    /// Set to `true` to use the plural connection contract. When omitted or `false`, only the compatibility connection is considered.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub supports_multiple_connections: Option<bool>,
+    /// A [connected account](https://workos.com/docs/reference/pipes/connected-account) identifier. Use this to select a specific connection when the organization has several for this provider.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub connected_account_id: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct CreateOrganizationConnectedAccountParams {
+    /// Request body sent with this call.
+    ///
+    /// Required.
+    #[serde(skip)]
+    pub body: CreateOrganizationConnectedAccount,
+}
+
+impl CreateOrganizationConnectedAccountParams {
+    /// Construct a new `CreateOrganizationConnectedAccountParams` with the required fields set.
+    #[allow(deprecated)]
+    pub fn new(body: CreateOrganizationConnectedAccount) -> Self {
+        Self { body }
+    }
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct UpdateOrganizationConnectedAccountParams {
+    /// Accepted for compatibility; does not change update targeting. Omit intent and selector to update the compatibility connection, or supply `connected_account_id` to update an exact connection.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub supports_multiple_connections: Option<bool>,
+    /// A [connected account](https://workos.com/docs/reference/pipes/connected-account) identifier. Use this to select the connection to update.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub connected_account_id: Option<String>,
+    /// Set to `reauthorize` with `connected_account_id` to update one exact connection. The intent may be omitted when supplying an ID. Omit both for permanent compatibility behavior.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub connection_intent: Option<String>,
+    /// Request body sent with this call.
+    ///
+    /// Required.
+    #[serde(skip)]
+    pub body: OrganizationConnectedAccount,
+}
+
+impl UpdateOrganizationConnectedAccountParams {
+    /// Construct a new `UpdateOrganizationConnectedAccountParams` with the required fields set.
+    #[allow(deprecated)]
+    pub fn new(body: OrganizationConnectedAccount) -> Self {
+        Self {
+            supports_multiple_connections: Default::default(),
+            connected_account_id: Default::default(),
+            connection_intent: Default::default(),
+            body,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Default, Serialize)]
+pub struct DeleteOrganizationConnectedAccountParams {
+    /// Set to `true` to use the plural connection contract. When omitted or `false`, only the compatibility connection is considered.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub supports_multiple_connections: Option<bool>,
+    /// A [connected account](https://workos.com/docs/reference/pipes/connected-account) identifier. Use this to select the connection to delete.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub connected_account_id: Option<String>,
+}
+
+#[derive(Debug, Clone, Default, Serialize)]
+pub struct ListOrganizationDataProvidersParams {
+    /// Set to `true` to use the plural connection contract. When omitted or `false`, only the compatibility connection is considered.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub supports_multiple_connections: Option<bool>,
+}
+
+#[derive(Debug, Clone, Default, Serialize)]
+pub struct GetUserConnectedAccountParams {
+    /// An [Organization](https://workos.com/docs/reference/organization) identifier. Optional parameter if the connection is scoped to an organization.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub organization_id: Option<String>,
+    /// Set to `true` to use the plural connection contract. When omitted or `false`, only the compatibility connection is considered.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub supports_multiple_connections: Option<bool>,
+    /// A [connected account](https://workos.com/docs/reference/pipes/connected-account) identifier. Use this to select a specific connection when the user has several for this provider.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub connected_account_id: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct CreateUserConnectedAccountParams {
+    /// An [Organization](https://workos.com/docs/reference/organization) identifier. Optional parameter if the connection is scoped to an organization.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub organization_id: Option<String>,
+    /// Request body sent with this call.
+    ///
+    /// Required.
+    #[serde(skip)]
+    pub body: CreateConnectedAccount,
+}
+
+impl CreateUserConnectedAccountParams {
+    /// Construct a new `CreateUserConnectedAccountParams` with the required fields set.
+    #[allow(deprecated)]
+    pub fn new(body: CreateConnectedAccount) -> Self {
+        Self {
+            organization_id: Default::default(),
+            body,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct UpdateUserConnectedAccountParams {
+    /// An [Organization](https://workos.com/docs/reference/organization) identifier. Optional parameter if the connection is scoped to an organization.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub organization_id: Option<String>,
+    /// Accepted for compatibility; does not change update targeting. Omit intent and selector to update the compatibility connection, or supply `connected_account_id` to update an exact connection.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub supports_multiple_connections: Option<bool>,
+    /// A [connected account](https://workos.com/docs/reference/pipes/connected-account) identifier. Use this to select the connection to update.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub connected_account_id: Option<String>,
+    /// Set to `reauthorize` with `connected_account_id` to update one exact connection. The intent may be omitted when supplying an ID. Omit both for permanent compatibility behavior.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub connection_intent: Option<String>,
+    /// Request body sent with this call.
+    ///
+    /// Required.
+    #[serde(skip)]
+    pub body: ConnectedAccountInput,
+}
+
+impl UpdateUserConnectedAccountParams {
+    /// Construct a new `UpdateUserConnectedAccountParams` with the required fields set.
+    #[allow(deprecated)]
+    pub fn new(body: ConnectedAccountInput) -> Self {
+        Self {
+            organization_id: Default::default(),
+            supports_multiple_connections: Default::default(),
+            connected_account_id: Default::default(),
+            connection_intent: Default::default(),
+            body,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Default, Serialize)]
+pub struct DeleteUserConnectedAccountParams {
+    /// An [Organization](https://workos.com/docs/reference/organization) identifier. Optional parameter if the connection is scoped to an organization.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub organization_id: Option<String>,
+    /// Set to `true` to use the plural connection contract. When omitted or `false`, only the compatibility connection is considered.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub supports_multiple_connections: Option<bool>,
+    /// A [connected account](https://workos.com/docs/reference/pipes/connected-account) identifier. Use this to select the connection to delete.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub connected_account_id: Option<String>,
+}
+
+#[derive(Debug, Clone, Default, Serialize)]
+pub struct ListUserDataProvidersParams {
+    /// An [Organization](https://workos.com/docs/reference/organization) identifier. Optional parameter to filter connections for a specific organization.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub organization_id: Option<String>,
+    /// Set to `true` to use the plural connection contract. When omitted or `false`, only the compatibility connection is considered.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub supports_multiple_connections: Option<bool>,
+}
+
+#[derive(Debug, Clone, Serialize)]
 pub struct ListDataIntegrationsParams {
     /// An object ID that defines your place in the list. When the ID is not present, you are at the end of the list. For example, if you make a list request and receive 100 objects, ending with `"obj_123"`, your subsequent call can include `before="obj_123"` to fetch a new batch of objects before `"obj_123"`.
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -235,219 +447,368 @@ impl GetAccessTokenParams {
     }
 }
 
-#[derive(Debug, Clone, Serialize)]
-pub struct ListOrganizationDataIntegrationConfigurationsParams {
-    /// Select the provider configuration for `user` connections or `organization` shared connections. Defaults to `user`; never falls back to the other ownership.
-    ///
-    /// Defaults to `user`.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub ownership: Option<PipesProviderOwnership>,
-}
-
-impl Default for ListOrganizationDataIntegrationConfigurationsParams {
-    #[allow(deprecated)]
-    fn default() -> Self {
-        Self {
-            ownership: Some(PipesProviderOwnership::User),
-        }
-    }
-}
-
-#[derive(Debug, Clone, Serialize)]
-pub struct UpdateOrganizationDataIntegrationConfigurationParams {
-    /// Select the provider configuration for `user` connections or `organization` shared connections. Defaults to `user`; never falls back to the other ownership.
-    ///
-    /// Defaults to `user`.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub ownership: Option<PipesProviderOwnership>,
-    /// Request body sent with this call.
-    ///
-    /// Required.
-    #[serde(skip)]
-    pub body: ConfigureDataIntegrationBody,
-}
-
-impl UpdateOrganizationDataIntegrationConfigurationParams {
-    /// Construct a new `UpdateOrganizationDataIntegrationConfigurationParams` with the required fields set.
-    #[allow(deprecated)]
-    pub fn new(body: ConfigureDataIntegrationBody) -> Self {
-        Self {
-            ownership: Some(PipesProviderOwnership::User),
-            body,
-        }
-    }
-}
-
-#[derive(Debug, Clone, Default, Serialize)]
-pub struct GetOrganizationConnectedAccountParams {
-    /// Set to `true` to use the plural connection contract. When omitted or `false`, only the compatibility connection is considered.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub supports_multiple_connections: Option<bool>,
-    /// A [connected account](https://workos.com/docs/reference/pipes/connected-account) identifier. Use this to select a specific connection when the organization has several for this provider.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub connected_account_id: Option<String>,
-}
-
-#[derive(Debug, Clone, Serialize)]
-pub struct CreateOrganizationConnectedAccountParams {
-    /// Request body sent with this call.
-    ///
-    /// Required.
-    #[serde(skip)]
-    pub body: CreateOrganizationConnectedAccount,
-}
-
-impl CreateOrganizationConnectedAccountParams {
-    /// Construct a new `CreateOrganizationConnectedAccountParams` with the required fields set.
-    #[allow(deprecated)]
-    pub fn new(body: CreateOrganizationConnectedAccount) -> Self {
-        Self { body }
-    }
-}
-
-#[derive(Debug, Clone, Serialize)]
-pub struct UpdateOrganizationConnectedAccountParams {
-    /// Accepted for compatibility; does not change update targeting. Omit intent and selector to update the compatibility connection, or supply `connected_account_id` to update an exact connection.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub supports_multiple_connections: Option<bool>,
-    /// A [connected account](https://workos.com/docs/reference/pipes/connected-account) identifier. Use this to select the connection to update.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub connected_account_id: Option<String>,
-    /// Set to `reauthorize` with `connected_account_id` to update one exact connection. The intent may be omitted when supplying an ID. Omit both for permanent compatibility behavior.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub connection_intent: Option<String>,
-    /// Request body sent with this call.
-    ///
-    /// Required.
-    #[serde(skip)]
-    pub body: OrganizationConnectedAccount,
-}
-
-impl UpdateOrganizationConnectedAccountParams {
-    /// Construct a new `UpdateOrganizationConnectedAccountParams` with the required fields set.
-    #[allow(deprecated)]
-    pub fn new(body: OrganizationConnectedAccount) -> Self {
-        Self {
-            supports_multiple_connections: Default::default(),
-            connected_account_id: Default::default(),
-            connection_intent: Default::default(),
-            body,
-        }
-    }
-}
-
-#[derive(Debug, Clone, Default, Serialize)]
-pub struct DeleteOrganizationConnectedAccountParams {
-    /// Set to `true` to use the plural connection contract. When omitted or `false`, only the compatibility connection is considered.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub supports_multiple_connections: Option<bool>,
-    /// A [connected account](https://workos.com/docs/reference/pipes/connected-account) identifier. Use this to select the connection to delete.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub connected_account_id: Option<String>,
-}
-
-#[derive(Debug, Clone, Default, Serialize)]
-pub struct ListOrganizationDataProvidersParams {
-    /// Set to `true` to use the plural connection contract. When omitted or `false`, only the compatibility connection is considered.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub supports_multiple_connections: Option<bool>,
-}
-
-#[derive(Debug, Clone, Default, Serialize)]
-pub struct GetUserConnectedAccountParams {
-    /// An [Organization](https://workos.com/docs/reference/organization) identifier. Optional parameter if the connection is scoped to an organization.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub organization_id: Option<String>,
-    /// Set to `true` to use the plural connection contract. When omitted or `false`, only the compatibility connection is considered.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub supports_multiple_connections: Option<bool>,
-    /// A [connected account](https://workos.com/docs/reference/pipes/connected-account) identifier. Use this to select a specific connection when the user has several for this provider.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub connected_account_id: Option<String>,
-}
-
-#[derive(Debug, Clone, Serialize)]
-pub struct CreateUserConnectedAccountParams {
-    /// An [Organization](https://workos.com/docs/reference/organization) identifier. Optional parameter if the connection is scoped to an organization.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub organization_id: Option<String>,
-    /// Request body sent with this call.
-    ///
-    /// Required.
-    #[serde(skip)]
-    pub body: CreateConnectedAccount,
-}
-
-impl CreateUserConnectedAccountParams {
-    /// Construct a new `CreateUserConnectedAccountParams` with the required fields set.
-    #[allow(deprecated)]
-    pub fn new(body: CreateConnectedAccount) -> Self {
-        Self {
-            organization_id: Default::default(),
-            body,
-        }
-    }
-}
-
-#[derive(Debug, Clone, Serialize)]
-pub struct UpdateUserConnectedAccountParams {
-    /// An [Organization](https://workos.com/docs/reference/organization) identifier. Optional parameter if the connection is scoped to an organization.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub organization_id: Option<String>,
-    /// Accepted for compatibility; does not change update targeting. Omit intent and selector to update the compatibility connection, or supply `connected_account_id` to update an exact connection.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub supports_multiple_connections: Option<bool>,
-    /// A [connected account](https://workos.com/docs/reference/pipes/connected-account) identifier. Use this to select the connection to update.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub connected_account_id: Option<String>,
-    /// Set to `reauthorize` with `connected_account_id` to update one exact connection. The intent may be omitted when supplying an ID. Omit both for permanent compatibility behavior.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub connection_intent: Option<String>,
-    /// Request body sent with this call.
-    ///
-    /// Required.
-    #[serde(skip)]
-    pub body: ConnectedAccountInput,
-}
-
-impl UpdateUserConnectedAccountParams {
-    /// Construct a new `UpdateUserConnectedAccountParams` with the required fields set.
-    #[allow(deprecated)]
-    pub fn new(body: ConnectedAccountInput) -> Self {
-        Self {
-            organization_id: Default::default(),
-            supports_multiple_connections: Default::default(),
-            connected_account_id: Default::default(),
-            connection_intent: Default::default(),
-            body,
-        }
-    }
-}
-
-#[derive(Debug, Clone, Default, Serialize)]
-pub struct DeleteUserConnectedAccountParams {
-    /// An [Organization](https://workos.com/docs/reference/organization) identifier. Optional parameter if the connection is scoped to an organization.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub organization_id: Option<String>,
-    /// Set to `true` to use the plural connection contract. When omitted or `false`, only the compatibility connection is considered.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub supports_multiple_connections: Option<bool>,
-    /// A [connected account](https://workos.com/docs/reference/pipes/connected-account) identifier. Use this to select the connection to delete.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub connected_account_id: Option<String>,
-}
-
-#[derive(Debug, Clone, Default, Serialize)]
-pub struct ListUserDataProvidersParams {
-    /// An [Organization](https://workos.com/docs/reference/organization) identifier. Optional parameter to filter connections for a specific organization.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub organization_id: Option<String>,
-    /// Set to `true` to use the plural connection contract. When omitted or `false`, only the compatibility connection is considered.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub supports_multiple_connections: Option<bool>,
-}
-
 impl<'a> PipesApi<'a> {
+    /// List providers for an organization
+    ///
+    /// Returns a list of all providers available to the specified organization, along with any configured custom OAuth scopes, enabled state, and organization-managed credentials where applicable.
+    pub async fn list_organization_data_integration_configurations(
+        &self,
+        organization_id: &str,
+        params: ListOrganizationDataIntegrationConfigurationsParams,
+    ) -> Result<DataIntegrationConfigurationListResponse, Error> {
+        self.list_organization_data_integration_configurations_with_options(
+            organization_id,
+            params,
+            None,
+        )
+        .await
+    }
+
+    /// Variant of [`Self::list_organization_data_integration_configurations`] that accepts per-request [`crate::RequestOptions`].
+    pub async fn list_organization_data_integration_configurations_with_options(
+        &self,
+        organization_id: &str,
+        params: ListOrganizationDataIntegrationConfigurationsParams,
+        options: Option<&crate::RequestOptions>,
+    ) -> Result<DataIntegrationConfigurationListResponse, Error> {
+        let organization_id = crate::client::path_segment(organization_id);
+        let path = format!("/organizations/{organization_id}/data_integration_configurations");
+        let method = http::Method::GET;
+        self.client
+            .request_with_query_opts(method, &path, &params, options)
+            .await
+    }
+
+    /// Configure a provider for an organization
+    ///
+    /// Creates or updates an organization's provider configuration. Use this endpoint to enable or disable a provider, set custom OAuth scopes, or supply organization-managed OAuth credentials.
+    pub async fn update_organization_data_integration_configuration(
+        &self,
+        organization_id: &str,
+        slug: &str,
+        params: UpdateOrganizationDataIntegrationConfigurationParams,
+    ) -> Result<DataIntegrationConfigurationResponse, Error> {
+        self.update_organization_data_integration_configuration_with_options(
+            organization_id,
+            slug,
+            params,
+            None,
+        )
+        .await
+    }
+
+    /// Variant of [`Self::update_organization_data_integration_configuration`] that accepts per-request [`crate::RequestOptions`].
+    pub async fn update_organization_data_integration_configuration_with_options(
+        &self,
+        organization_id: &str,
+        slug: &str,
+        params: UpdateOrganizationDataIntegrationConfigurationParams,
+        options: Option<&crate::RequestOptions>,
+    ) -> Result<DataIntegrationConfigurationResponse, Error> {
+        let organization_id = crate::client::path_segment(organization_id);
+        let slug = crate::client::path_segment(slug);
+        let path =
+            format!("/organizations/{organization_id}/data_integration_configurations/{slug}");
+        let method = http::Method::PUT;
+        self.client
+            .request_with_body_opts(method, &path, &params, Some(&params.body), options)
+            .await
+    }
+
+    /// Get an organization connected account
+    ///
+    /// Retrieves an organization's [connected account](https://workos.com/docs/reference/pipes/connected-account) for a specific provider.
+    pub async fn get_organization_connected_account(
+        &self,
+        organization_id: &str,
+        slug: &str,
+        params: GetOrganizationConnectedAccountParams,
+    ) -> Result<ConnectedAccount, Error> {
+        self.get_organization_connected_account_with_options(organization_id, slug, params, None)
+            .await
+    }
+
+    /// Variant of [`Self::get_organization_connected_account`] that accepts per-request [`crate::RequestOptions`].
+    pub async fn get_organization_connected_account_with_options(
+        &self,
+        organization_id: &str,
+        slug: &str,
+        params: GetOrganizationConnectedAccountParams,
+        options: Option<&crate::RequestOptions>,
+    ) -> Result<ConnectedAccount, Error> {
+        let organization_id = crate::client::path_segment(organization_id);
+        let slug = crate::client::path_segment(slug);
+        let path = format!("/organizations/{organization_id}/connected_accounts/{slug}");
+        let method = http::Method::GET;
+        self.client
+            .request_with_query_opts(method, &path, &params, options)
+            .await
+    }
+
+    /// Import an organization connected account
+    ///
+    /// Imports an organization-owned [connected account](https://workos.com/docs/reference/pipes/connected-account) by providing OAuth tokens directly. Omit `connection_intent` to create only the compatibility connection, or set it to `add` to explicitly create another connection. This creation-only endpoint does not accept `connected_account_id` or reauthorization intent.
+    pub async fn create_organization_connected_account(
+        &self,
+        organization_id: &str,
+        slug: &str,
+        params: CreateOrganizationConnectedAccountParams,
+    ) -> Result<ConnectedAccount, Error> {
+        self.create_organization_connected_account_with_options(organization_id, slug, params, None)
+            .await
+    }
+
+    /// Variant of [`Self::create_organization_connected_account`] that accepts per-request [`crate::RequestOptions`].
+    pub async fn create_organization_connected_account_with_options(
+        &self,
+        organization_id: &str,
+        slug: &str,
+        params: CreateOrganizationConnectedAccountParams,
+        options: Option<&crate::RequestOptions>,
+    ) -> Result<ConnectedAccount, Error> {
+        let organization_id = crate::client::path_segment(organization_id);
+        let slug = crate::client::path_segment(slug);
+        let path = format!("/organizations/{organization_id}/connected_accounts/{slug}");
+        let method = http::Method::POST;
+        self.client
+            .request_with_body_opts(method, &path, &params, Some(&params.body), options)
+            .await
+    }
+
+    /// Update an organization connected account
+    ///
+    /// Updates an organization's [connected account](https://workos.com/docs/reference/pipes/connected-account) tokens, scopes, state, or provider configuration for a specific provider.
+    pub async fn update_organization_connected_account(
+        &self,
+        organization_id: &str,
+        slug: &str,
+        params: UpdateOrganizationConnectedAccountParams,
+    ) -> Result<ConnectedAccount, Error> {
+        self.update_organization_connected_account_with_options(organization_id, slug, params, None)
+            .await
+    }
+
+    /// Variant of [`Self::update_organization_connected_account`] that accepts per-request [`crate::RequestOptions`].
+    pub async fn update_organization_connected_account_with_options(
+        &self,
+        organization_id: &str,
+        slug: &str,
+        params: UpdateOrganizationConnectedAccountParams,
+        options: Option<&crate::RequestOptions>,
+    ) -> Result<ConnectedAccount, Error> {
+        let organization_id = crate::client::path_segment(organization_id);
+        let slug = crate::client::path_segment(slug);
+        let path = format!("/organizations/{organization_id}/connected_accounts/{slug}");
+        let method = http::Method::PUT;
+        self.client
+            .request_with_body_opts(method, &path, &params, Some(&params.body), options)
+            .await
+    }
+
+    /// Delete an organization connected account
+    ///
+    /// Disconnects the organization's account for the provider, including removing any stored access and refresh tokens. A member will need to reauthorize if the organization wants to reconnect. This does not revoke access on the provider side.
+    pub async fn delete_organization_connected_account(
+        &self,
+        organization_id: &str,
+        slug: &str,
+        params: DeleteOrganizationConnectedAccountParams,
+    ) -> Result<(), Error> {
+        self.delete_organization_connected_account_with_options(organization_id, slug, params, None)
+            .await
+    }
+
+    /// Variant of [`Self::delete_organization_connected_account`] that accepts per-request [`crate::RequestOptions`].
+    pub async fn delete_organization_connected_account_with_options(
+        &self,
+        organization_id: &str,
+        slug: &str,
+        params: DeleteOrganizationConnectedAccountParams,
+        options: Option<&crate::RequestOptions>,
+    ) -> Result<(), Error> {
+        let organization_id = crate::client::path_segment(organization_id);
+        let slug = crate::client::path_segment(slug);
+        let path = format!("/organizations/{organization_id}/connected_accounts/{slug}");
+        let method = http::Method::DELETE;
+        self.client
+            .request_with_query_opts_empty(method, &path, &params, options)
+            .await
+    }
+
+    /// List providers for an organization
+    ///
+    /// Retrieves the organization-owned providers configured for your environment and the organization's [connected account](https://workos.com/docs/reference/pipes/connected-account) information for each. Providers owned by individual users are not included.
+    pub async fn list_organization_data_providers(
+        &self,
+        organization_id: &str,
+        params: ListOrganizationDataProvidersParams,
+    ) -> Result<DataIntegrationsListResponse, Error> {
+        self.list_organization_data_providers_with_options(organization_id, params, None)
+            .await
+    }
+
+    /// Variant of [`Self::list_organization_data_providers`] that accepts per-request [`crate::RequestOptions`].
+    pub async fn list_organization_data_providers_with_options(
+        &self,
+        organization_id: &str,
+        params: ListOrganizationDataProvidersParams,
+        options: Option<&crate::RequestOptions>,
+    ) -> Result<DataIntegrationsListResponse, Error> {
+        let organization_id = crate::client::path_segment(organization_id);
+        let path = format!("/organizations/{organization_id}/data_providers");
+        let method = http::Method::GET;
+        self.client
+            .request_with_query_opts(method, &path, &params, options)
+            .await
+    }
+
+    /// Get a connected account
+    ///
+    /// Retrieves a user's [connected account](https://workos.com/docs/reference/pipes/connected-account) for a specific provider.
+    pub async fn get_user_connected_account(
+        &self,
+        user_id: &str,
+        slug: &str,
+        params: GetUserConnectedAccountParams,
+    ) -> Result<ConnectedAccount, Error> {
+        self.get_user_connected_account_with_options(user_id, slug, params, None)
+            .await
+    }
+
+    /// Variant of [`Self::get_user_connected_account`] that accepts per-request [`crate::RequestOptions`].
+    pub async fn get_user_connected_account_with_options(
+        &self,
+        user_id: &str,
+        slug: &str,
+        params: GetUserConnectedAccountParams,
+        options: Option<&crate::RequestOptions>,
+    ) -> Result<ConnectedAccount, Error> {
+        let user_id = crate::client::path_segment(user_id);
+        let slug = crate::client::path_segment(slug);
+        let path = format!("/user_management/users/{user_id}/connected_accounts/{slug}");
+        let method = http::Method::GET;
+        self.client
+            .request_with_query_opts(method, &path, &params, options)
+            .await
+    }
+
+    /// Import a connected account
+    ///
+    /// Imports a [connected account](https://workos.com/docs/reference/pipes/connected-account) for a user by providing OAuth tokens directly. Use this to migrate existing connections or set up connections without going through the OAuth flow.
+    pub async fn create_user_connected_account(
+        &self,
+        user_id: &str,
+        slug: &str,
+        params: CreateUserConnectedAccountParams,
+    ) -> Result<ConnectedAccount, Error> {
+        self.create_user_connected_account_with_options(user_id, slug, params, None)
+            .await
+    }
+
+    /// Variant of [`Self::create_user_connected_account`] that accepts per-request [`crate::RequestOptions`].
+    pub async fn create_user_connected_account_with_options(
+        &self,
+        user_id: &str,
+        slug: &str,
+        params: CreateUserConnectedAccountParams,
+        options: Option<&crate::RequestOptions>,
+    ) -> Result<ConnectedAccount, Error> {
+        let user_id = crate::client::path_segment(user_id);
+        let slug = crate::client::path_segment(slug);
+        let path = format!("/user_management/users/{user_id}/connected_accounts/{slug}");
+        let method = http::Method::POST;
+        self.client
+            .request_with_body_opts(method, &path, &params, Some(&params.body), options)
+            .await
+    }
+
+    /// Update a connected account
+    ///
+    /// Updates a user's [connected account](https://workos.com/docs/reference/pipes/connected-account) tokens, scopes, state, or provider configuration for a specific provider.
+    pub async fn update_user_connected_account(
+        &self,
+        user_id: &str,
+        slug: &str,
+        params: UpdateUserConnectedAccountParams,
+    ) -> Result<ConnectedAccount, Error> {
+        self.update_user_connected_account_with_options(user_id, slug, params, None)
+            .await
+    }
+
+    /// Variant of [`Self::update_user_connected_account`] that accepts per-request [`crate::RequestOptions`].
+    pub async fn update_user_connected_account_with_options(
+        &self,
+        user_id: &str,
+        slug: &str,
+        params: UpdateUserConnectedAccountParams,
+        options: Option<&crate::RequestOptions>,
+    ) -> Result<ConnectedAccount, Error> {
+        let user_id = crate::client::path_segment(user_id);
+        let slug = crate::client::path_segment(slug);
+        let path = format!("/user_management/users/{user_id}/connected_accounts/{slug}");
+        let method = http::Method::PUT;
+        self.client
+            .request_with_body_opts(method, &path, &params, Some(&params.body), options)
+            .await
+    }
+
+    /// Delete a connected account
+    ///
+    /// Disconnects WorkOS's account for the user, including removing any stored access and refresh tokens. The user will need to reauthorize if they want to reconnect. Access is not revoked on the provider side, except for the WorkOS OAuth provider, whose underlying AuthKit grant is revoked.
+    pub async fn delete_user_connected_account(
+        &self,
+        user_id: &str,
+        slug: &str,
+        params: DeleteUserConnectedAccountParams,
+    ) -> Result<(), Error> {
+        self.delete_user_connected_account_with_options(user_id, slug, params, None)
+            .await
+    }
+
+    /// Variant of [`Self::delete_user_connected_account`] that accepts per-request [`crate::RequestOptions`].
+    pub async fn delete_user_connected_account_with_options(
+        &self,
+        user_id: &str,
+        slug: &str,
+        params: DeleteUserConnectedAccountParams,
+        options: Option<&crate::RequestOptions>,
+    ) -> Result<(), Error> {
+        let user_id = crate::client::path_segment(user_id);
+        let slug = crate::client::path_segment(slug);
+        let path = format!("/user_management/users/{user_id}/connected_accounts/{slug}");
+        let method = http::Method::DELETE;
+        self.client
+            .request_with_query_opts_empty(method, &path, &params, options)
+            .await
+    }
+
+    /// List providers for a user
+    ///
+    /// Retrieves a list of available providers and the user's connection status for each. Returns all providers configured for your environment, along with the user's [connected account](https://workos.com/docs/reference/pipes/connected-account) information where applicable.
+    pub async fn list_user_data_providers(
+        &self,
+        user_id: &str,
+        params: ListUserDataProvidersParams,
+    ) -> Result<DataIntegrationsListResponse, Error> {
+        self.list_user_data_providers_with_options(user_id, params, None)
+            .await
+    }
+
+    /// Variant of [`Self::list_user_data_providers`] that accepts per-request [`crate::RequestOptions`].
+    pub async fn list_user_data_providers_with_options(
+        &self,
+        user_id: &str,
+        params: ListUserDataProvidersParams,
+        options: Option<&crate::RequestOptions>,
+    ) -> Result<DataIntegrationsListResponse, Error> {
+        let user_id = crate::client::path_segment(user_id);
+        let path = format!("/user_management/users/{user_id}/data_providers");
+        let method = http::Method::GET;
+        self.client
+            .request_with_query_opts(method, &path, &params, options)
+            .await
+    }
+
     /// List data integrations
     ///
     /// Lists the environment's data integrations configured with `custom` or `organization` credentials, including custom providers and API key integrations. Both user-owned and organization-owned roots are returned, each as its own row with an `ownership`; filter with `ownership` to return only one kind.
@@ -874,367 +1235,6 @@ impl<'a> PipesApi<'a> {
         let method = http::Method::POST;
         self.client
             .request_with_body_opts(method, &path, &params, Some(&params.body), options)
-            .await
-    }
-
-    /// List providers for an organization
-    ///
-    /// Returns a list of all providers available to the specified organization, along with any configured custom OAuth scopes, enabled state, and organization-managed credentials where applicable.
-    pub async fn list_organization_data_integration_configurations(
-        &self,
-        organization_id: &str,
-        params: ListOrganizationDataIntegrationConfigurationsParams,
-    ) -> Result<DataIntegrationConfigurationListResponse, Error> {
-        self.list_organization_data_integration_configurations_with_options(
-            organization_id,
-            params,
-            None,
-        )
-        .await
-    }
-
-    /// Variant of [`Self::list_organization_data_integration_configurations`] that accepts per-request [`crate::RequestOptions`].
-    pub async fn list_organization_data_integration_configurations_with_options(
-        &self,
-        organization_id: &str,
-        params: ListOrganizationDataIntegrationConfigurationsParams,
-        options: Option<&crate::RequestOptions>,
-    ) -> Result<DataIntegrationConfigurationListResponse, Error> {
-        let organization_id = crate::client::path_segment(organization_id);
-        let path = format!("/organizations/{organization_id}/data_integration_configurations");
-        let method = http::Method::GET;
-        self.client
-            .request_with_query_opts(method, &path, &params, options)
-            .await
-    }
-
-    /// Configure a provider for an organization
-    ///
-    /// Creates or updates an organization's provider configuration. Use this endpoint to enable or disable a provider, set custom OAuth scopes, or supply organization-managed OAuth credentials.
-    pub async fn update_organization_data_integration_configuration(
-        &self,
-        organization_id: &str,
-        slug: &str,
-        params: UpdateOrganizationDataIntegrationConfigurationParams,
-    ) -> Result<DataIntegrationConfigurationResponse, Error> {
-        self.update_organization_data_integration_configuration_with_options(
-            organization_id,
-            slug,
-            params,
-            None,
-        )
-        .await
-    }
-
-    /// Variant of [`Self::update_organization_data_integration_configuration`] that accepts per-request [`crate::RequestOptions`].
-    pub async fn update_organization_data_integration_configuration_with_options(
-        &self,
-        organization_id: &str,
-        slug: &str,
-        params: UpdateOrganizationDataIntegrationConfigurationParams,
-        options: Option<&crate::RequestOptions>,
-    ) -> Result<DataIntegrationConfigurationResponse, Error> {
-        let organization_id = crate::client::path_segment(organization_id);
-        let slug = crate::client::path_segment(slug);
-        let path =
-            format!("/organizations/{organization_id}/data_integration_configurations/{slug}");
-        let method = http::Method::PUT;
-        self.client
-            .request_with_body_opts(method, &path, &params, Some(&params.body), options)
-            .await
-    }
-
-    /// Get an organization connected account
-    ///
-    /// Retrieves an organization's [connected account](https://workos.com/docs/reference/pipes/connected-account) for a specific provider.
-    pub async fn get_organization_connected_account(
-        &self,
-        organization_id: &str,
-        slug: &str,
-        params: GetOrganizationConnectedAccountParams,
-    ) -> Result<ConnectedAccount, Error> {
-        self.get_organization_connected_account_with_options(organization_id, slug, params, None)
-            .await
-    }
-
-    /// Variant of [`Self::get_organization_connected_account`] that accepts per-request [`crate::RequestOptions`].
-    pub async fn get_organization_connected_account_with_options(
-        &self,
-        organization_id: &str,
-        slug: &str,
-        params: GetOrganizationConnectedAccountParams,
-        options: Option<&crate::RequestOptions>,
-    ) -> Result<ConnectedAccount, Error> {
-        let organization_id = crate::client::path_segment(organization_id);
-        let slug = crate::client::path_segment(slug);
-        let path = format!("/organizations/{organization_id}/connected_accounts/{slug}");
-        let method = http::Method::GET;
-        self.client
-            .request_with_query_opts(method, &path, &params, options)
-            .await
-    }
-
-    /// Import an organization connected account
-    ///
-    /// Imports an organization-owned [connected account](https://workos.com/docs/reference/pipes/connected-account) by providing OAuth tokens directly. Omit `connection_intent` to create only the compatibility connection, or set it to `add` to explicitly create another connection. This creation-only endpoint does not accept `connected_account_id` or reauthorization intent.
-    pub async fn create_organization_connected_account(
-        &self,
-        organization_id: &str,
-        slug: &str,
-        params: CreateOrganizationConnectedAccountParams,
-    ) -> Result<ConnectedAccount, Error> {
-        self.create_organization_connected_account_with_options(organization_id, slug, params, None)
-            .await
-    }
-
-    /// Variant of [`Self::create_organization_connected_account`] that accepts per-request [`crate::RequestOptions`].
-    pub async fn create_organization_connected_account_with_options(
-        &self,
-        organization_id: &str,
-        slug: &str,
-        params: CreateOrganizationConnectedAccountParams,
-        options: Option<&crate::RequestOptions>,
-    ) -> Result<ConnectedAccount, Error> {
-        let organization_id = crate::client::path_segment(organization_id);
-        let slug = crate::client::path_segment(slug);
-        let path = format!("/organizations/{organization_id}/connected_accounts/{slug}");
-        let method = http::Method::POST;
-        self.client
-            .request_with_body_opts(method, &path, &params, Some(&params.body), options)
-            .await
-    }
-
-    /// Update an organization connected account
-    ///
-    /// Updates an organization's [connected account](https://workos.com/docs/reference/pipes/connected-account) tokens, scopes, state, or provider configuration for a specific provider.
-    pub async fn update_organization_connected_account(
-        &self,
-        organization_id: &str,
-        slug: &str,
-        params: UpdateOrganizationConnectedAccountParams,
-    ) -> Result<ConnectedAccount, Error> {
-        self.update_organization_connected_account_with_options(organization_id, slug, params, None)
-            .await
-    }
-
-    /// Variant of [`Self::update_organization_connected_account`] that accepts per-request [`crate::RequestOptions`].
-    pub async fn update_organization_connected_account_with_options(
-        &self,
-        organization_id: &str,
-        slug: &str,
-        params: UpdateOrganizationConnectedAccountParams,
-        options: Option<&crate::RequestOptions>,
-    ) -> Result<ConnectedAccount, Error> {
-        let organization_id = crate::client::path_segment(organization_id);
-        let slug = crate::client::path_segment(slug);
-        let path = format!("/organizations/{organization_id}/connected_accounts/{slug}");
-        let method = http::Method::PUT;
-        self.client
-            .request_with_body_opts(method, &path, &params, Some(&params.body), options)
-            .await
-    }
-
-    /// Delete an organization connected account
-    ///
-    /// Disconnects the organization's account for the provider, including removing any stored access and refresh tokens. A member will need to reauthorize if the organization wants to reconnect. This does not revoke access on the provider side.
-    pub async fn delete_organization_connected_account(
-        &self,
-        organization_id: &str,
-        slug: &str,
-        params: DeleteOrganizationConnectedAccountParams,
-    ) -> Result<(), Error> {
-        self.delete_organization_connected_account_with_options(organization_id, slug, params, None)
-            .await
-    }
-
-    /// Variant of [`Self::delete_organization_connected_account`] that accepts per-request [`crate::RequestOptions`].
-    pub async fn delete_organization_connected_account_with_options(
-        &self,
-        organization_id: &str,
-        slug: &str,
-        params: DeleteOrganizationConnectedAccountParams,
-        options: Option<&crate::RequestOptions>,
-    ) -> Result<(), Error> {
-        let organization_id = crate::client::path_segment(organization_id);
-        let slug = crate::client::path_segment(slug);
-        let path = format!("/organizations/{organization_id}/connected_accounts/{slug}");
-        let method = http::Method::DELETE;
-        self.client
-            .request_with_query_opts_empty(method, &path, &params, options)
-            .await
-    }
-
-    /// List providers for an organization
-    ///
-    /// Retrieves the organization-owned providers configured for your environment and the organization's [connected account](https://workos.com/docs/reference/pipes/connected-account) information for each. Providers owned by individual users are not included.
-    pub async fn list_organization_data_providers(
-        &self,
-        organization_id: &str,
-        params: ListOrganizationDataProvidersParams,
-    ) -> Result<DataIntegrationsListResponse, Error> {
-        self.list_organization_data_providers_with_options(organization_id, params, None)
-            .await
-    }
-
-    /// Variant of [`Self::list_organization_data_providers`] that accepts per-request [`crate::RequestOptions`].
-    pub async fn list_organization_data_providers_with_options(
-        &self,
-        organization_id: &str,
-        params: ListOrganizationDataProvidersParams,
-        options: Option<&crate::RequestOptions>,
-    ) -> Result<DataIntegrationsListResponse, Error> {
-        let organization_id = crate::client::path_segment(organization_id);
-        let path = format!("/organizations/{organization_id}/data_providers");
-        let method = http::Method::GET;
-        self.client
-            .request_with_query_opts(method, &path, &params, options)
-            .await
-    }
-
-    /// Get a connected account
-    ///
-    /// Retrieves a user's [connected account](https://workos.com/docs/reference/pipes/connected-account) for a specific provider.
-    pub async fn get_user_connected_account(
-        &self,
-        user_id: &str,
-        slug: &str,
-        params: GetUserConnectedAccountParams,
-    ) -> Result<ConnectedAccount, Error> {
-        self.get_user_connected_account_with_options(user_id, slug, params, None)
-            .await
-    }
-
-    /// Variant of [`Self::get_user_connected_account`] that accepts per-request [`crate::RequestOptions`].
-    pub async fn get_user_connected_account_with_options(
-        &self,
-        user_id: &str,
-        slug: &str,
-        params: GetUserConnectedAccountParams,
-        options: Option<&crate::RequestOptions>,
-    ) -> Result<ConnectedAccount, Error> {
-        let user_id = crate::client::path_segment(user_id);
-        let slug = crate::client::path_segment(slug);
-        let path = format!("/user_management/users/{user_id}/connected_accounts/{slug}");
-        let method = http::Method::GET;
-        self.client
-            .request_with_query_opts(method, &path, &params, options)
-            .await
-    }
-
-    /// Import a connected account
-    ///
-    /// Imports a [connected account](https://workos.com/docs/reference/pipes/connected-account) for a user by providing OAuth tokens directly. Use this to migrate existing connections or set up connections without going through the OAuth flow.
-    pub async fn create_user_connected_account(
-        &self,
-        user_id: &str,
-        slug: &str,
-        params: CreateUserConnectedAccountParams,
-    ) -> Result<ConnectedAccount, Error> {
-        self.create_user_connected_account_with_options(user_id, slug, params, None)
-            .await
-    }
-
-    /// Variant of [`Self::create_user_connected_account`] that accepts per-request [`crate::RequestOptions`].
-    pub async fn create_user_connected_account_with_options(
-        &self,
-        user_id: &str,
-        slug: &str,
-        params: CreateUserConnectedAccountParams,
-        options: Option<&crate::RequestOptions>,
-    ) -> Result<ConnectedAccount, Error> {
-        let user_id = crate::client::path_segment(user_id);
-        let slug = crate::client::path_segment(slug);
-        let path = format!("/user_management/users/{user_id}/connected_accounts/{slug}");
-        let method = http::Method::POST;
-        self.client
-            .request_with_body_opts(method, &path, &params, Some(&params.body), options)
-            .await
-    }
-
-    /// Update a connected account
-    ///
-    /// Updates a user's [connected account](https://workos.com/docs/reference/pipes/connected-account) tokens, scopes, state, or provider configuration for a specific provider.
-    pub async fn update_user_connected_account(
-        &self,
-        user_id: &str,
-        slug: &str,
-        params: UpdateUserConnectedAccountParams,
-    ) -> Result<ConnectedAccount, Error> {
-        self.update_user_connected_account_with_options(user_id, slug, params, None)
-            .await
-    }
-
-    /// Variant of [`Self::update_user_connected_account`] that accepts per-request [`crate::RequestOptions`].
-    pub async fn update_user_connected_account_with_options(
-        &self,
-        user_id: &str,
-        slug: &str,
-        params: UpdateUserConnectedAccountParams,
-        options: Option<&crate::RequestOptions>,
-    ) -> Result<ConnectedAccount, Error> {
-        let user_id = crate::client::path_segment(user_id);
-        let slug = crate::client::path_segment(slug);
-        let path = format!("/user_management/users/{user_id}/connected_accounts/{slug}");
-        let method = http::Method::PUT;
-        self.client
-            .request_with_body_opts(method, &path, &params, Some(&params.body), options)
-            .await
-    }
-
-    /// Delete a connected account
-    ///
-    /// Disconnects WorkOS's account for the user, including removing any stored access and refresh tokens. The user will need to reauthorize if they want to reconnect. Access is not revoked on the provider side, except for the WorkOS OAuth provider, whose underlying AuthKit grant is revoked.
-    pub async fn delete_user_connected_account(
-        &self,
-        user_id: &str,
-        slug: &str,
-        params: DeleteUserConnectedAccountParams,
-    ) -> Result<(), Error> {
-        self.delete_user_connected_account_with_options(user_id, slug, params, None)
-            .await
-    }
-
-    /// Variant of [`Self::delete_user_connected_account`] that accepts per-request [`crate::RequestOptions`].
-    pub async fn delete_user_connected_account_with_options(
-        &self,
-        user_id: &str,
-        slug: &str,
-        params: DeleteUserConnectedAccountParams,
-        options: Option<&crate::RequestOptions>,
-    ) -> Result<(), Error> {
-        let user_id = crate::client::path_segment(user_id);
-        let slug = crate::client::path_segment(slug);
-        let path = format!("/user_management/users/{user_id}/connected_accounts/{slug}");
-        let method = http::Method::DELETE;
-        self.client
-            .request_with_query_opts_empty(method, &path, &params, options)
-            .await
-    }
-
-    /// List providers for a user
-    ///
-    /// Retrieves a list of available providers and the user's connection status for each. Returns all providers configured for your environment, along with the user's [connected account](https://workos.com/docs/reference/pipes/connected-account) information where applicable.
-    pub async fn list_user_data_providers(
-        &self,
-        user_id: &str,
-        params: ListUserDataProvidersParams,
-    ) -> Result<DataIntegrationsListResponse, Error> {
-        self.list_user_data_providers_with_options(user_id, params, None)
-            .await
-    }
-
-    /// Variant of [`Self::list_user_data_providers`] that accepts per-request [`crate::RequestOptions`].
-    pub async fn list_user_data_providers_with_options(
-        &self,
-        user_id: &str,
-        params: ListUserDataProvidersParams,
-        options: Option<&crate::RequestOptions>,
-    ) -> Result<DataIntegrationsListResponse, Error> {
-        let user_id = crate::client::path_segment(user_id);
-        let path = format!("/user_management/users/{user_id}/data_providers");
-        let method = http::Method::GET;
-        self.client
-            .request_with_query_opts(method, &path, &params, options)
             .await
     }
 }
