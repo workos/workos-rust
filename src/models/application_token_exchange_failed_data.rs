@@ -15,6 +15,9 @@ pub struct ApplicationTokenExchangeFailedData {
     /// The issuer the presented token claims. It is verified only when `signature_verified` is `true`, and is `null` when the token could not be read.
     #[serde(skip_serializing_if = "Option::is_none", default)]
     pub issuer: Option<String>,
+    /// The email address the presented token names. WorkOS has not verified it, and it is `null` when the token could not be read or names no email address.
+    #[serde(skip_serializing_if = "Option::is_none", default)]
+    pub unverified_email: Option<String>,
     /// The domain of the email address the presented token names. WorkOS has not verified the domain, and it is `null` when the token could not be read or names no email address.
     #[serde(skip_serializing_if = "Option::is_none", default)]
     pub unverified_email_domain: Option<String>,
