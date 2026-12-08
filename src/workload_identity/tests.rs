@@ -1603,15 +1603,17 @@ async fn wif_20_credentials_win_over_the_environment_api_key() {
     assert!(!sent_env_key(&api.requests().await));
     assert!(!sent_env_key(&endpoint.requests().await));
 
-    // (b) No token URL: the credentials use the default one. The API key in
-    // the environment does not stop the construction.
-    let defaulted = WorkloadIdentityCredentials::builder()
+    // (b) A token URL that is not https: construction fails. No token URL is
+    // not an error now, because the credentials use the default one.
+    let error = WorkloadIdentityCredentials::builder()
         .client_id(CLIENT_ID)
+        .token_url("http://auth.example.test/oauth2/token")
         .environment_id(ENVIRONMENT_ID)
         .identity_token_provider(provider("assertion-1", &Arc::default()))
         .build()
-        .unwrap();
-    assert_eq!(defaulted.inner.exchange.token_url, DEFAULT_TOKEN_URL);
+        .unwrap_err();
+    assert_eq!(error.code, "invalid_configuration");
+    assert_eq!(error.description, "token_url must be an absolute https URL");
 
     // (c) A failing exchange is an error, not a fallback to the key.
     let endpoint = TokenEndpoint::scripted(vec![oauth_error("invalid_client")]).await;
