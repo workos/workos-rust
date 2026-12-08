@@ -1058,7 +1058,10 @@ impl<'a> AuthorizationApi<'a> {
         crate::pagination::auto_paginate_pages(move |after| {
             let group_id = group_id.clone();
             let mut params = params.clone();
-            params.after = after;
+            if after.is_some() {
+                params.before = None;
+                params.after = after;
+            }
             async move {
                 let page = self.list_group_role_assignments(&group_id, params).await?;
                 Ok((page.data, page.list_metadata.after))
@@ -1310,7 +1313,10 @@ impl<'a> AuthorizationApi<'a> {
         crate::pagination::auto_paginate_pages(move |after| {
             let organization_membership_id = organization_membership_id.clone();
             let mut params = params.clone();
-            params.after = after;
+            if after.is_some() {
+                params.before = None;
+                params.after = after;
+            }
             async move {
                 let page = self
                     .list_resources_for_membership(&organization_membership_id, params)
@@ -1379,7 +1385,10 @@ impl<'a> AuthorizationApi<'a> {
             let organization_membership_id = organization_membership_id.clone();
             let resource_id = resource_id.clone();
             let mut params = params.clone();
-            params.after = after;
+            if after.is_some() {
+                params.before = None;
+                params.after = after;
+            }
             async move {
                 let page = self
                     .list_effective_permissions(&organization_membership_id, &resource_id, params)
@@ -1455,7 +1464,10 @@ impl<'a> AuthorizationApi<'a> {
             let resource_type_slug = resource_type_slug.clone();
             let external_id = external_id.clone();
             let mut params = params.clone();
-            params.after = after;
+            if after.is_some() {
+                params.before = None;
+                params.after = after;
+            }
             async move {
                 let page = self
                     .list_effective_permissions_by_external_id(
@@ -1518,7 +1530,10 @@ impl<'a> AuthorizationApi<'a> {
         crate::pagination::auto_paginate_pages(move |after| {
             let organization_membership_id = organization_membership_id.clone();
             let mut params = params.clone();
-            params.after = after;
+            if after.is_some() {
+                params.before = None;
+                params.after = after;
+            }
             async move {
                 let page = self
                     .list_role_assignments(&organization_membership_id, params)
@@ -2071,7 +2086,10 @@ impl<'a> AuthorizationApi<'a> {
             let resource_type_slug = resource_type_slug.clone();
             let external_id = external_id.clone();
             let mut params = params.clone();
-            params.after = after;
+            if after.is_some() {
+                params.before = None;
+                params.after = after;
+            }
             async move {
                 let page = self
                     .list_memberships_for_resource_by_external_id(
@@ -2152,7 +2170,10 @@ impl<'a> AuthorizationApi<'a> {
             let resource_type_slug = resource_type_slug.clone();
             let external_id = external_id.clone();
             let mut params = params.clone();
-            params.after = after;
+            if after.is_some() {
+                params.before = None;
+                params.after = after;
+            }
             async move {
                 let page = self
                     .list_role_assignments_for_resource_by_external_id(
@@ -2206,7 +2227,10 @@ impl<'a> AuthorizationApi<'a> {
     ) -> impl futures_util::Stream<Item = Result<AuthorizationResource, Error>> + '_ {
         crate::pagination::auto_paginate_pages(move |after| {
             let mut params = params.clone();
-            params.after = after;
+            if after.is_some() {
+                params.before = None;
+                params.after = after;
+            }
             async move {
                 let page = self.list_resources(params).await?;
                 Ok((page.data, page.list_metadata.after))
@@ -2359,7 +2383,10 @@ impl<'a> AuthorizationApi<'a> {
         crate::pagination::auto_paginate_pages(move |after| {
             let resource_id = resource_id.clone();
             let mut params = params.clone();
-            params.after = after;
+            if after.is_some() {
+                params.before = None;
+                params.after = after;
+            }
             async move {
                 let page = self
                     .list_memberships_for_resource(&resource_id, params)
@@ -2415,7 +2442,10 @@ impl<'a> AuthorizationApi<'a> {
         crate::pagination::auto_paginate_pages(move |after| {
             let resource_id = resource_id.clone();
             let mut params = params.clone();
-            params.after = after;
+            if after.is_some() {
+                params.before = None;
+                params.after = after;
+            }
             async move {
                 let page = self
                     .list_role_assignments_for_resource(&resource_id, params)
@@ -2609,7 +2639,10 @@ impl<'a> AuthorizationApi<'a> {
     ) -> impl futures_util::Stream<Item = Result<AuthorizationPermission, Error>> + '_ {
         crate::pagination::auto_paginate_pages(move |after| {
             let mut params = params.clone();
-            params.after = after;
+            if after.is_some() {
+                params.before = None;
+                params.after = after;
+            }
             async move {
                 let page = self.list_permissions(params).await?;
                 Ok((page.data, page.list_metadata.after))

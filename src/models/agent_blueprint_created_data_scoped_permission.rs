@@ -9,6 +9,6 @@ use serde::{Deserialize, Serialize};
 pub struct AgentBlueprintCreatedDataScopedPermission {
     /// Slug of the permission.
     pub slug: String,
-    /// Instance types whose sessions receive the permission: `delegated`, `autonomous`, or both.
+    /// Instance types whose sessions receive the permission: any of `delegated`, `autonomous`, and `anonymous`.
     pub instance_types: Vec<AgentBlueprintCreatedDataScopedPermissionInstanceTypes>,
 }

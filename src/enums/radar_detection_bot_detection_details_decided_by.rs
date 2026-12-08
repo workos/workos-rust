@@ -14,7 +14,7 @@ pub enum RadarDetectionBotDetectionDetailsDecidedBy {
     MissingDeviceFingerprint,
     SuspiciousEmailPattern,
     AutomatedClient,
-    WorkosRiskModel,
+    WorkOSRiskModel,
     /// Wire value not recognized by this SDK version. The original
     /// string is preserved verbatim. WorkOS may add new enum values
     /// server-side; matching on this variant lets callers handle
@@ -35,7 +35,7 @@ impl RadarDetectionBotDetectionDetailsDecidedBy {
             Self::MissingDeviceFingerprint => "missing_device_fingerprint",
             Self::SuspiciousEmailPattern => "suspicious_email_pattern",
             Self::AutomatedClient => "automated_client",
-            Self::WorkosRiskModel => "workos_risk_model",
+            Self::WorkOSRiskModel => "workos_risk_model",
             Self::Unknown(s) => s.as_str(),
         }
     }
@@ -65,7 +65,7 @@ impl FromStr for RadarDetectionBotDetectionDetailsDecidedBy {
             "missing_device_fingerprint" => Self::MissingDeviceFingerprint,
             "suspicious_email_pattern" => Self::SuspiciousEmailPattern,
             "automated_client" => Self::AutomatedClient,
-            "workos_risk_model" => Self::WorkosRiskModel,
+            "workos_risk_model" => Self::WorkOSRiskModel,
             other => Self::Unknown(other.to_string()),
         })
     }

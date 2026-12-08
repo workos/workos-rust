@@ -21,7 +21,7 @@ pub struct PatchConnection {
     pub attribute_maps: Option<PatchConnectionAttributeMaps>,
     /// Protocol configuration for SAML connections. Only the provided fields are updated. Mutually exclusive with `oidc_options`.
     #[serde(skip_serializing_if = "Option::is_none", default)]
-    pub saml_options: Option<PatchConnectionSAMLOptions>,
+    pub saml_options: Option<PatchConnectionSamlOptions>,
     /// Protocol configuration for OIDC connections. Only the provided fields are updated. Mutually exclusive with `saml_options`.
     #[serde(skip_serializing_if = "Option::is_none", default)]
     pub oidc_options: Option<PatchConnectionOidcOptions>,

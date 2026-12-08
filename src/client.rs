@@ -287,6 +287,18 @@ impl Client {
         &self.inner.api_key
     }
 
+    /// The API key, for a request that sends it as the OAuth `client_secret`.
+    /// `_method` names the calling method.
+    ///
+    /// `Ok(None)` for a client with no API key, such as a public client
+    /// running a PKCE flow: the request carries no secret.
+    pub(crate) fn client_secret(&self, _method: &str) -> Result<Option<&str>, Error> {
+        if !self.inner.api_key.is_empty() {
+            return Ok(Some(&self.inner.api_key));
+        }
+        Ok(None)
+    }
+
     /// Shared transport handle — exposed for helper modules that issue
     /// requests outside the standard API base URL (e.g. JWKS fetch).
     pub fn transport(&self) -> SharedTransport {

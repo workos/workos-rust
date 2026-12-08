@@ -6,7 +6,7 @@ use super::*;
 use crate::enums::*;
 use serde::{Deserialize, Serialize};
 #[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct CreateSAMLIdpSigningCertificate {
+pub struct CreateSamlIdpSigningCertificate {
     /// The PEM-encoded X.509 certificate.
     pub value: String,
 }

@@ -148,7 +148,10 @@ impl<'a> FeatureFlagsApi<'a> {
     ) -> impl futures_util::Stream<Item = Result<Flag, Error>> + '_ {
         crate::pagination::auto_paginate_pages(move |after| {
             let mut params = params.clone();
-            params.after = after;
+            if after.is_some() {
+                params.before = None;
+                params.after = after;
+            }
             async move {
                 let page = self.list_feature_flags(params).await?;
                 Ok((page.data, page.list_metadata.after))
@@ -313,7 +316,10 @@ impl<'a> FeatureFlagsApi<'a> {
         crate::pagination::auto_paginate_pages(move |after| {
             let organization_id = organization_id.clone();
             let mut params = params.clone();
-            params.after = after;
+            if after.is_some() {
+                params.before = None;
+                params.after = after;
+            }
             async move {
                 let page = self
                     .list_organization_feature_flags(&organization_id, params)
@@ -369,7 +375,10 @@ impl<'a> FeatureFlagsApi<'a> {
         crate::pagination::auto_paginate_pages(move |after| {
             let user_id = user_id.clone();
             let mut params = params.clone();
-            params.after = after;
+            if after.is_some() {
+                params.before = None;
+                params.after = after;
+            }
             async move {
                 let page = self.list_user_feature_flags(&user_id, params).await?;
                 Ok((page.data, page.list_metadata.after))

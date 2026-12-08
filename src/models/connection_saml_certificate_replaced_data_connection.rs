@@ -7,7 +7,7 @@ use crate::enums::*;
 use serde::{Deserialize, Serialize};
 /// The connection with the replaced certificate.
 #[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct ConnectionSAMLCertificateReplacedDataConnection {
+pub struct ConnectionSamlCertificateReplacedDataConnection {
     /// Unique identifier of the connection.
     pub id: String,
     /// The ID of the organization the connection belongs to.

@@ -157,7 +157,7 @@ async fn sso_create_connection_round_trip() {
         .create_connection(workos::sso::CreateConnectionParams::new(
             workos::sso::CreateConnectionParamsBody::new(
                 "stub_organization_id".to_string(),
-                workos::sso::CreateProtocolOptions::SAML {
+                workos::sso::CreateProtocolOptions::Saml {
                     saml_options: serde_json::from_str("{}")
                         .expect("parse stub for CreateConnectionSAMLOptions"),
                 },
@@ -182,7 +182,7 @@ async fn sso_create_connection_unauthorized() {
         .create_connection(workos::sso::CreateConnectionParams::new(
             workos::sso::CreateConnectionParamsBody::new(
                 "stub_organization_id".to_string(),
-                workos::sso::CreateProtocolOptions::SAML {
+                workos::sso::CreateProtocolOptions::Saml {
                     saml_options: serde_json::from_str("{}")
                         .expect("parse stub for CreateConnectionSAMLOptions"),
                 },
@@ -213,7 +213,7 @@ async fn sso_create_connection_not_found() {
         .create_connection(workos::sso::CreateConnectionParams::new(
             workos::sso::CreateConnectionParamsBody::new(
                 "stub_organization_id".to_string(),
-                workos::sso::CreateProtocolOptions::SAML {
+                workos::sso::CreateProtocolOptions::Saml {
                     saml_options: serde_json::from_str("{}")
                         .expect("parse stub for CreateConnectionSAMLOptions"),
                 },
@@ -246,7 +246,7 @@ async fn sso_create_connection_rate_limited() {
         .create_connection(workos::sso::CreateConnectionParams::new(
             workos::sso::CreateConnectionParamsBody::new(
                 "stub_organization_id".to_string(),
-                workos::sso::CreateProtocolOptions::SAML {
+                workos::sso::CreateProtocolOptions::Saml {
                     saml_options: serde_json::from_str("{}")
                         .expect("parse stub for CreateConnectionSAMLOptions"),
                 },
@@ -278,7 +278,7 @@ async fn sso_create_connection_server_error() {
         .create_connection(workos::sso::CreateConnectionParams::new(
             workos::sso::CreateConnectionParamsBody::new(
                 "stub_organization_id".to_string(),
-                workos::sso::CreateProtocolOptions::SAML {
+                workos::sso::CreateProtocolOptions::Saml {
                     saml_options: serde_json::from_str("{}")
                         .expect("parse stub for CreateConnectionSAMLOptions"),
                 },
@@ -310,7 +310,7 @@ async fn sso_create_connection_bad_request() {
         .create_connection(workos::sso::CreateConnectionParams::new(
             workos::sso::CreateConnectionParamsBody::new(
                 "stub_organization_id".to_string(),
-                workos::sso::CreateProtocolOptions::SAML {
+                workos::sso::CreateProtocolOptions::Saml {
                     saml_options: serde_json::from_str("{}")
                         .expect("parse stub for CreateConnectionSAMLOptions"),
                 },
@@ -342,7 +342,7 @@ async fn sso_create_connection_unprocessable() {
         .create_connection(workos::sso::CreateConnectionParams::new(
             workos::sso::CreateConnectionParamsBody::new(
                 "stub_organization_id".to_string(),
-                workos::sso::CreateProtocolOptions::SAML {
+                workos::sso::CreateProtocolOptions::Saml {
                     saml_options: serde_json::from_str("{}")
                         .expect("parse stub for CreateConnectionSAMLOptions"),
                 },
@@ -487,7 +487,7 @@ async fn sso_create_connection_saml_idp_signing_cert_round_trip() {
         .sso()
         .create_connection_saml_idp_signing_cert(
             "test_id",
-            workos::sso::CreateConnectionSAMLIdpSigningCertParams::new(
+            workos::sso::CreateConnectionSamlIdpSigningCertParams::new(
                 serde_json::from_str(include_str!(
                     "fixtures/create_saml_idp_signing_certificate.json"
                 ))
@@ -512,7 +512,7 @@ async fn sso_create_connection_saml_idp_signing_cert_unauthorized() {
         .sso()
         .create_connection_saml_idp_signing_cert(
             "test_id",
-            workos::sso::CreateConnectionSAMLIdpSigningCertParams::new(
+            workos::sso::CreateConnectionSamlIdpSigningCertParams::new(
                 serde_json::from_str(include_str!(
                     "fixtures/create_saml_idp_signing_certificate.json"
                 ))
@@ -543,7 +543,7 @@ async fn sso_create_connection_saml_idp_signing_cert_not_found() {
         .sso()
         .create_connection_saml_idp_signing_cert(
             "test_id",
-            workos::sso::CreateConnectionSAMLIdpSigningCertParams::new(
+            workos::sso::CreateConnectionSamlIdpSigningCertParams::new(
                 serde_json::from_str(include_str!(
                     "fixtures/create_saml_idp_signing_certificate.json"
                 ))
@@ -576,7 +576,7 @@ async fn sso_create_connection_saml_idp_signing_cert_rate_limited() {
         .sso()
         .create_connection_saml_idp_signing_cert(
             "test_id",
-            workos::sso::CreateConnectionSAMLIdpSigningCertParams::new(
+            workos::sso::CreateConnectionSamlIdpSigningCertParams::new(
                 serde_json::from_str(include_str!(
                     "fixtures/create_saml_idp_signing_certificate.json"
                 ))
@@ -608,7 +608,7 @@ async fn sso_create_connection_saml_idp_signing_cert_server_error() {
         .sso()
         .create_connection_saml_idp_signing_cert(
             "test_id",
-            workos::sso::CreateConnectionSAMLIdpSigningCertParams::new(
+            workos::sso::CreateConnectionSamlIdpSigningCertParams::new(
                 serde_json::from_str(include_str!(
                     "fixtures/create_saml_idp_signing_certificate.json"
                 ))
@@ -640,7 +640,7 @@ async fn sso_create_connection_saml_idp_signing_cert_bad_request() {
         .sso()
         .create_connection_saml_idp_signing_cert(
             "test_id",
-            workos::sso::CreateConnectionSAMLIdpSigningCertParams::new(
+            workos::sso::CreateConnectionSamlIdpSigningCertParams::new(
                 serde_json::from_str(include_str!(
                     "fixtures/create_saml_idp_signing_certificate.json"
                 ))
@@ -672,7 +672,7 @@ async fn sso_create_connection_saml_idp_signing_cert_unprocessable() {
         .sso()
         .create_connection_saml_idp_signing_cert(
             "test_id",
-            workos::sso::CreateConnectionSAMLIdpSigningCertParams::new(
+            workos::sso::CreateConnectionSamlIdpSigningCertParams::new(
                 serde_json::from_str(include_str!(
                     "fixtures/create_saml_idp_signing_certificate.json"
                 ))

@@ -265,7 +265,10 @@ impl<'a> DirectorySyncApi<'a> {
     ) -> impl futures_util::Stream<Item = Result<Directory, Error>> + '_ {
         crate::pagination::auto_paginate_pages(move |after| {
             let mut params = params.clone();
-            params.after = after;
+            if after.is_some() {
+                params.before = None;
+                params.after = after;
+            }
             async move {
                 let page = self.list_directories(params).await?;
                 Ok((page.data, page.list_metadata.after))
@@ -382,7 +385,10 @@ impl<'a> DirectorySyncApi<'a> {
         crate::pagination::auto_paginate_pages(move |after| {
             let directory_id = directory_id.clone();
             let mut params = params.clone();
-            params.after = after;
+            if after.is_some() {
+                params.before = None;
+                params.after = after;
+            }
             async move {
                 let page = self
                     .list_groups_for_directory(&directory_id, params)
@@ -466,7 +472,10 @@ impl<'a> DirectorySyncApi<'a> {
         crate::pagination::auto_paginate_pages(move |after| {
             let directory_id = directory_id.clone();
             let mut params = params.clone();
-            params.after = after;
+            if after.is_some() {
+                params.before = None;
+                params.after = after;
+            }
             async move {
                 let page = self.list_users_for_directory(&directory_id, params).await?;
                 Ok((page.data, page.list_metadata.after))
@@ -543,7 +552,10 @@ impl<'a> DirectorySyncApi<'a> {
     ) -> impl futures_util::Stream<Item = Result<DirectoryGroup, Error>> + '_ {
         crate::pagination::auto_paginate_pages(move |after| {
             let mut params = params.clone();
-            params.after = after;
+            if after.is_some() {
+                params.before = None;
+                params.after = after;
+            }
             async move {
                 let page = self.list_groups(params).await?;
                 Ok((page.data, page.list_metadata.after))
@@ -620,7 +632,10 @@ impl<'a> DirectorySyncApi<'a> {
     ) -> impl futures_util::Stream<Item = Result<DirectoryUserWithGroups, Error>> + '_ {
         crate::pagination::auto_paginate_pages(move |after| {
             let mut params = params.clone();
-            params.after = after;
+            if after.is_some() {
+                params.before = None;
+                params.after = after;
+            }
             async move {
                 let page = self.list_users(params).await?;
                 Ok((page.data, page.list_metadata.after))

@@ -3,17 +3,27 @@
   "language": "rust",
   "files": [
     "src/enums/agent_admin_validate_credential_request_type.rs",
+    "src/enums/agent_blueprint_allowed_auth_methods.rs",
+    "src/enums/agent_blueprint_created_data_allowed_auth_methods.rs",
     "src/enums/agent_blueprint_created_data_invocable_as_instance_types.rs",
+    "src/enums/agent_blueprint_created_data_permissions_enforcement.rs",
     "src/enums/agent_blueprint_created_data_scoped_permission_instance_types.rs",
     "src/enums/agent_blueprint_invocable_as_instance_types.rs",
+    "src/enums/agent_blueprint_permissions_enforcement.rs",
     "src/enums/agent_blueprint_scoped_permission_instance_types.rs",
+    "src/enums/agent_blueprint_updated_data_allowed_auth_methods.rs",
     "src/enums/agent_blueprint_updated_data_invocable_as_instance_types.rs",
+    "src/enums/agent_blueprint_updated_data_permissions_enforcement.rs",
     "src/enums/agent_blueprint_updated_data_scoped_permission_instance_types.rs",
+    "src/enums/agent_blueprints_create_request_allowed_auth_methods.rs",
     "src/enums/agent_blueprints_create_request_invocable_as_instance_types.rs",
     "src/enums/agent_blueprints_create_request_permission_instance_types.rs",
+    "src/enums/agent_blueprints_create_request_permissions_enforcement.rs",
     "src/enums/agent_blueprints_token_mint_token_request_type.rs",
+    "src/enums/agent_blueprints_update_request_allowed_auth_methods.rs",
     "src/enums/agent_blueprints_update_request_invocable_as_instance_types.rs",
     "src/enums/agent_blueprints_update_request_permission_instance_types.rs",
+    "src/enums/agent_blueprints_update_request_permissions_enforcement.rs",
     "src/enums/agent_instance_created_data_type.rs",
     "src/enums/agent_instance_deleted_data_type.rs",
     "src/enums/agent_instance_session_status.rs",
@@ -23,6 +33,12 @@
     "src/enums/agent_registration_created_data_status.rs",
     "src/enums/agent_registration_kind.rs",
     "src/enums/agent_registration_status.rs",
+    "src/enums/application_grant_created_data_application_actor_kind.rs",
+    "src/enums/application_grant_created_data_application_authorization_kind.rs",
+    "src/enums/application_grant_created_data_authkit_oauth_resource_kind.rs",
+    "src/enums/application_grant_created_data_kind.rs",
+    "src/enums/application_grant_downscoped_data_kind.rs",
+    "src/enums/application_grant_revoked_data_kind.rs",
     "src/enums/applications_registration_types.rs",
     "src/enums/audit_log_configuration_log_stream_state.rs",
     "src/enums/audit_log_configuration_log_stream_type.rs",
@@ -36,6 +52,7 @@
     "src/enums/authorization_assignment.rs",
     "src/enums/authorization_url_not_found_error_body_code.rs",
     "src/enums/authorization_url_request_error_body_code.rs",
+    "src/enums/claim_view_response_agent_profile_permissions_enforcement.rs",
     "src/enums/claim_view_response_status.rs",
     "src/enums/connected_account_auth_method.rs",
     "src/enums/connected_account_connection_role.rs",
@@ -168,6 +185,12 @@
     "src/enums/pipes_ownership.rs",
     "src/enums/pipes_provider_ownership.rs",
     "src/enums/profile_connection_type.rs",
+    "src/enums/protected_resource_kind.rs",
+    "src/enums/protected_resource_permission_kind.rs",
+    "src/enums/protected_resources_create_request_kind.rs",
+    "src/enums/protected_resources_create_request_permission_kind.rs",
+    "src/enums/protected_resources_link_permission_request_kind.rs",
+    "src/enums/protected_resources_link_permissions_request_permission_kind.rs",
     "src/enums/radar_detection_action.rs",
     "src/enums/radar_detection_auth_method.rs",
     "src/enums/radar_detection_bot_detection_details_browser_signals.rs",
@@ -235,6 +258,8 @@
     "src/enums/vault_dek_rekeyed_data_actor_source.rs",
     "src/enums/vault_kek_created_data_actor_source.rs",
     "src/enums/vault_kek_deleted_data_actor_source.rs",
+    "src/enums/vault_key_provider.rs",
+    "src/enums/vault_key_summary_provider.rs",
     "src/enums/vault_metadata_read_data_actor_source.rs",
     "src/enums/vault_names_listed_data_actor_source.rs",
     "src/enums/vault_order.rs",
@@ -289,6 +314,10 @@
     "src/models/agent_blueprints_update_request_permission.rs",
     "src/models/agent_blueprints_update_request_session_setting.rs",
     "src/models/agent_credential_validation.rs",
+    "src/models/agent_identity_deleted.rs",
+    "src/models/agent_identity_deleted_data.rs",
+    "src/models/agent_identity_merged.rs",
+    "src/models/agent_identity_merged_data.rs",
     "src/models/agent_instance.rs",
     "src/models/agent_instance_created.rs",
     "src/models/agent_instance_created_data.rs",
@@ -342,8 +371,19 @@
     "src/models/api_key_updated_data_owner.rs",
     "src/models/api_key_updated_data_previous_attribute.rs",
     "src/models/api_key_validation_response.rs",
+    "src/models/application_client_access_denied.rs",
+    "src/models/application_client_access_denied_data.rs",
     "src/models/application_consent_required_error_body.rs",
     "src/models/application_credentials_list_item.rs",
+    "src/models/application_grant_created.rs",
+    "src/models/application_grant_created_data.rs",
+    "src/models/application_grant_created_data_application_actor.rs",
+    "src/models/application_grant_created_data_application_authorization.rs",
+    "src/models/application_grant_created_data_authkit_oauth_resource.rs",
+    "src/models/application_grant_downscoped.rs",
+    "src/models/application_grant_downscoped_data.rs",
+    "src/models/application_grant_revoked.rs",
+    "src/models/application_grant_revoked_data.rs",
     "src/models/application_token_exchange_failed.rs",
     "src/models/application_token_exchange_failed_data.rs",
     "src/models/application_token_exchange_failed_data_error.rs",
@@ -454,7 +494,10 @@
     "src/models/challenge_authentication_factor.rs",
     "src/models/check_authorization.rs",
     "src/models/claim_view_response.rs",
+    "src/models/claim_view_response_agent_client.rs",
+    "src/models/claim_view_response_agent_profile.rs",
     "src/models/claim_view_response_organization.rs",
+    "src/models/claim_view_response_resource.rs",
     "src/models/client_api_token.rs",
     "src/models/client_api_token_response.rs",
     "src/models/client_credentials_data_integration_vended_credential.rs",
@@ -578,8 +621,10 @@
     "src/models/data_integrations_vend_credentials_request.rs",
     "src/models/decrypt_request.rs",
     "src/models/decrypt_response.rs",
+    "src/models/default_redirect_uri_required_error_body.rs",
     "src/models/delete_group_role_assignments_by_criteria.rs",
     "src/models/delete_object_response.rs",
+    "src/models/delete_vault_key_response.rs",
     "src/models/device_authorization_response.rs",
     "src/models/device_code_session_authenticate_request.rs",
     "src/models/directory.rs",
@@ -768,6 +813,7 @@
     "src/models/invalid_idp_sso_url_error_body.rs",
     "src/models/invalid_link_authorization_code_oauth_error_body.rs",
     "src/models/invalid_locale_error_body.rs",
+    "src/models/invalid_logout_uri_error_body.rs",
     "src/models/invalid_metadata_error_body.rs",
     "src/models/invalid_one_time_code_error_body.rs",
     "src/models/invalid_organization_id_error_body.rs",
@@ -781,6 +827,7 @@
     "src/models/invalid_request_parameters_error_body_with_errors.rs",
     "src/models/invalid_role_error_body.rs",
     "src/models/invalid_url_error_body.rs",
+    "src/models/invalid_wildcard_logout_uri_error_body.rs",
     "src/models/invitation.rs",
     "src/models/invitation_accepted.rs",
     "src/models/invitation_accepted_data.rs",
@@ -808,6 +855,8 @@
     "src/models/jwks_response_keys.rs",
     "src/models/jwt_template_response.rs",
     "src/models/list_metadata.rs",
+    "src/models/logout_uri.rs",
+    "src/models/logout_uris_create_request.rs",
     "src/models/magic_auth.rs",
     "src/models/magic_auth_code_session_authenticate_request.rs",
     "src/models/magic_auth_created.rs",
@@ -934,6 +983,21 @@
     "src/models/policy_denied_error_body.rs",
     "src/models/portal_link_response.rs",
     "src/models/profile.rs",
+    "src/models/protected_resource.rs",
+    "src/models/protected_resource_created.rs",
+    "src/models/protected_resource_deleted.rs",
+    "src/models/protected_resource_list.rs",
+    "src/models/protected_resource_list_list_metadata.rs",
+    "src/models/protected_resource_permission.rs",
+    "src/models/protected_resource_permission_list.rs",
+    "src/models/protected_resource_permission_list_list_metadata.rs",
+    "src/models/protected_resource_updated.rs",
+    "src/models/protected_resources_create_request.rs",
+    "src/models/protected_resources_create_request_permission.rs",
+    "src/models/protected_resources_link_permission_request.rs",
+    "src/models/protected_resources_link_permissions_request.rs",
+    "src/models/protected_resources_link_permissions_request_permission.rs",
+    "src/models/protected_resources_update_request.rs",
     "src/models/radar_challenge.rs",
     "src/models/radar_challenge_created.rs",
     "src/models/radar_challenge_created_data.rs",
@@ -1055,11 +1119,14 @@
     "src/models/update_object_request.rs",
     "src/models/update_organization.rs",
     "src/models/update_organization_role.rs",
+    "src/models/update_redirect_uri.rs",
     "src/models/update_role.rs",
     "src/models/update_user.rs",
     "src/models/update_user_organization_membership.rs",
     "src/models/update_user_organization_membership_with_role_slug.rs",
     "src/models/update_user_organization_membership_with_role_slugs.rs",
+    "src/models/update_vault_key_request.rs",
+    "src/models/update_vault_key_response.rs",
     "src/models/update_webhook_endpoint.rs",
     "src/models/user.rs",
     "src/models/user_api_key.rs",
@@ -1129,6 +1196,12 @@
     "src/models/vault_kek_created_data.rs",
     "src/models/vault_kek_deleted.rs",
     "src/models/vault_kek_deleted_data.rs",
+    "src/models/vault_key.rs",
+    "src/models/vault_key_list_response.rs",
+    "src/models/vault_key_metadata_request.rs",
+    "src/models/vault_key_metadata_response.rs",
+    "src/models/vault_key_rotation.rs",
+    "src/models/vault_key_summary.rs",
     "src/models/vault_metadata_read.rs",
     "src/models/vault_metadata_read_data.rs",
     "src/models/vault_names_listed.rs",
@@ -1151,6 +1224,7 @@
     "src/models/webhook_endpoint_list_list_metadata.rs",
     "src/models/widget_session_token.rs",
     "src/models/widget_session_token_response.rs",
+    "src/models/wildcard_default_redirect_uri_not_allowed_error_body.rs",
     "src/resources/admin_portal.rs",
     "src/resources/agents.rs",
     "src/resources/api_keys.rs",
@@ -1169,8 +1243,8 @@
     "src/resources/organizations.rs",
     "src/resources/organizations_issuer_trusts.rs",
     "src/resources/pipes.rs",
-    "src/resources/pipes_provider.rs",
     "src/resources/platform_teams.rs",
+    "src/resources/protected_resources.rs",
     "src/resources/radar.rs",
     "src/resources/sso.rs",
     "src/resources/user_management.rs",
@@ -1235,6 +1309,10 @@
     "tests/fixtures/agent_blueprints_update_request_permission.json",
     "tests/fixtures/agent_blueprints_update_request_session_setting.json",
     "tests/fixtures/agent_credential_validation.json",
+    "tests/fixtures/agent_identity_deleted.json",
+    "tests/fixtures/agent_identity_deleted_data.json",
+    "tests/fixtures/agent_identity_merged.json",
+    "tests/fixtures/agent_identity_merged_data.json",
     "tests/fixtures/agent_instance.json",
     "tests/fixtures/agent_instance_created.json",
     "tests/fixtures/agent_instance_created_data.json",
@@ -1288,8 +1366,19 @@
     "tests/fixtures/api_key_updated_data_owner.json",
     "tests/fixtures/api_key_updated_data_previous_attribute.json",
     "tests/fixtures/api_key_validation_response.json",
+    "tests/fixtures/application_client_access_denied.json",
+    "tests/fixtures/application_client_access_denied_data.json",
     "tests/fixtures/application_consent_required_error_body.json",
     "tests/fixtures/application_credentials_list_item.json",
+    "tests/fixtures/application_grant_created.json",
+    "tests/fixtures/application_grant_created_data.json",
+    "tests/fixtures/application_grant_created_data_application_actor.json",
+    "tests/fixtures/application_grant_created_data_application_authorization.json",
+    "tests/fixtures/application_grant_created_data_authkit_oauth_resource.json",
+    "tests/fixtures/application_grant_downscoped.json",
+    "tests/fixtures/application_grant_downscoped_data.json",
+    "tests/fixtures/application_grant_revoked.json",
+    "tests/fixtures/application_grant_revoked_data.json",
     "tests/fixtures/application_token_exchange_failed.json",
     "tests/fixtures/application_token_exchange_failed_data.json",
     "tests/fixtures/application_token_exchange_failed_data_error.json",
@@ -1400,7 +1489,10 @@
     "tests/fixtures/challenge_authentication_factor.json",
     "tests/fixtures/check_authorization.json",
     "tests/fixtures/claim_view_response.json",
+    "tests/fixtures/claim_view_response_agent_client.json",
+    "tests/fixtures/claim_view_response_agent_profile.json",
     "tests/fixtures/claim_view_response_organization.json",
+    "tests/fixtures/claim_view_response_resource.json",
     "tests/fixtures/client_api_token.json",
     "tests/fixtures/client_api_token_response.json",
     "tests/fixtures/client_credentials_data_integration_vended_credential.json",
@@ -1522,8 +1614,10 @@
     "tests/fixtures/data_integrations_vend_credentials_request.json",
     "tests/fixtures/decrypt_request.json",
     "tests/fixtures/decrypt_response.json",
+    "tests/fixtures/default_redirect_uri_required_error_body.json",
     "tests/fixtures/delete_group_role_assignments_by_criteria.json",
     "tests/fixtures/delete_object_response.json",
+    "tests/fixtures/delete_vault_key_response.json",
     "tests/fixtures/device_authorization_response.json",
     "tests/fixtures/device_code_session_authenticate_request.json",
     "tests/fixtures/directory.json",
@@ -1712,6 +1806,7 @@
     "tests/fixtures/invalid_idp_sso_url_error_body.json",
     "tests/fixtures/invalid_link_authorization_code_oauth_error_body.json",
     "tests/fixtures/invalid_locale_error_body.json",
+    "tests/fixtures/invalid_logout_uri_error_body.json",
     "tests/fixtures/invalid_metadata_error_body.json",
     "tests/fixtures/invalid_one_time_code_error_body.json",
     "tests/fixtures/invalid_organization_id_error_body.json",
@@ -1725,6 +1820,7 @@
     "tests/fixtures/invalid_request_parameters_error_body_with_errors.json",
     "tests/fixtures/invalid_role_error_body.json",
     "tests/fixtures/invalid_url_error_body.json",
+    "tests/fixtures/invalid_wildcard_logout_uri_error_body.json",
     "tests/fixtures/invitation.json",
     "tests/fixtures/invitation_accepted.json",
     "tests/fixtures/invitation_accepted_data.json",
@@ -1752,6 +1848,8 @@
     "tests/fixtures/jwks_response_keys.json",
     "tests/fixtures/jwt_template_response.json",
     "tests/fixtures/list_metadata.json",
+    "tests/fixtures/logout_uri.json",
+    "tests/fixtures/logout_uris_create_request.json",
     "tests/fixtures/magic_auth.json",
     "tests/fixtures/magic_auth_code_session_authenticate_request.json",
     "tests/fixtures/magic_auth_created.json",
@@ -1877,6 +1975,21 @@
     "tests/fixtures/policy_denied_error_body.json",
     "tests/fixtures/portal_link_response.json",
     "tests/fixtures/profile.json",
+    "tests/fixtures/protected_resource.json",
+    "tests/fixtures/protected_resource_created.json",
+    "tests/fixtures/protected_resource_deleted.json",
+    "tests/fixtures/protected_resource_list.json",
+    "tests/fixtures/protected_resource_list_list_metadata.json",
+    "tests/fixtures/protected_resource_permission.json",
+    "tests/fixtures/protected_resource_permission_list.json",
+    "tests/fixtures/protected_resource_permission_list_list_metadata.json",
+    "tests/fixtures/protected_resource_updated.json",
+    "tests/fixtures/protected_resources_create_request.json",
+    "tests/fixtures/protected_resources_create_request_permission.json",
+    "tests/fixtures/protected_resources_link_permission_request.json",
+    "tests/fixtures/protected_resources_link_permissions_request.json",
+    "tests/fixtures/protected_resources_link_permissions_request_permission.json",
+    "tests/fixtures/protected_resources_update_request.json",
     "tests/fixtures/radar_challenge.json",
     "tests/fixtures/radar_challenge_created.json",
     "tests/fixtures/radar_challenge_created_data.json",
@@ -1996,11 +2109,14 @@
     "tests/fixtures/update_object_request.json",
     "tests/fixtures/update_organization.json",
     "tests/fixtures/update_organization_role.json",
+    "tests/fixtures/update_redirect_uri.json",
     "tests/fixtures/update_role.json",
     "tests/fixtures/update_user.json",
     "tests/fixtures/update_user_organization_membership.json",
     "tests/fixtures/update_user_organization_membership_with_role_slug.json",
     "tests/fixtures/update_user_organization_membership_with_role_slugs.json",
+    "tests/fixtures/update_vault_key_request.json",
+    "tests/fixtures/update_vault_key_response.json",
     "tests/fixtures/update_webhook_endpoint.json",
     "tests/fixtures/user.json",
     "tests/fixtures/user_api_key.json",
@@ -2070,6 +2186,12 @@
     "tests/fixtures/vault_kek_created_data.json",
     "tests/fixtures/vault_kek_deleted.json",
     "tests/fixtures/vault_kek_deleted_data.json",
+    "tests/fixtures/vault_key.json",
+    "tests/fixtures/vault_key_list_response.json",
+    "tests/fixtures/vault_key_metadata_request.json",
+    "tests/fixtures/vault_key_metadata_response.json",
+    "tests/fixtures/vault_key_rotation.json",
+    "tests/fixtures/vault_key_summary.json",
     "tests/fixtures/vault_metadata_read.json",
     "tests/fixtures/vault_metadata_read_data.json",
     "tests/fixtures/vault_names_listed.json",
@@ -2092,15 +2214,16 @@
     "tests/fixtures/webhook_endpoint_list_list_metadata.json",
     "tests/fixtures/widget_session_token.json",
     "tests/fixtures/widget_session_token_response.json",
+    "tests/fixtures/wildcard_default_redirect_uri_not_allowed_error_body.json",
     "tests/groups_test.rs",
     "tests/multi_factor_auth_test.rs",
     "tests/organization_domains_test.rs",
     "tests/organization_membership_test.rs",
     "tests/organizations_issuer_trusts_test.rs",
     "tests/organizations_test.rs",
-    "tests/pipes_provider_test.rs",
     "tests/pipes_test.rs",
     "tests/platform_teams_test.rs",
+    "tests/protected_resources_test.rs",
     "tests/radar_test.rs",
     "tests/sso_test.rs",
     "tests/user_management_test.rs",
@@ -2143,6 +2266,10 @@
     },
     "POST /agents/credentials/validate": {
       "sdkMethod": "create_validate",
+      "service": "agents"
+    },
+    "GET /agents/registrations": {
+      "sdkMethod": "list_registrations",
       "service": "agents"
     },
     "GET /agents/registrations/{id}": {
@@ -2573,6 +2700,14 @@
       "sdkMethod": "get_access_token",
       "service": "pipes"
     },
+    "GET /organizations/{organizationId}/data_integration_configurations": {
+      "sdkMethod": "list_organization_data_integration_configurations",
+      "service": "pipes"
+    },
+    "PUT /organizations/{organizationId}/data_integration_configurations/{slug}": {
+      "sdkMethod": "update_organization_data_integration_configuration",
+      "service": "pipes"
+    },
     "GET /organizations/{organization_id}/connected_accounts/{slug}": {
       "sdkMethod": "get_organization_connected_account",
       "service": "pipes"
@@ -2817,14 +2952,6 @@
       "sdkMethod": "create_api_key_expire",
       "service": "api_keys"
     },
-    "GET /organizations/{organizationId}/data_integration_configurations": {
-      "sdkMethod": "list_organization_data_integration_configurations",
-      "service": "pipes_provider"
-    },
-    "PUT /organizations/{organizationId}/data_integration_configurations/{slug}": {
-      "sdkMethod": "update_organization_data_integration_configuration",
-      "service": "pipes_provider"
-    },
     "GET /organizations/{organizationId}/groups": {
       "sdkMethod": "list_organization_groups",
       "service": "groups"
@@ -2896,6 +3023,62 @@
     "POST /portal/revoke_link": {
       "sdkMethod": "revoke_link",
       "service": "admin_portal"
+    },
+    "GET /protected_resources": {
+      "sdkMethod": "list_protected_resources",
+      "service": "protected_resources"
+    },
+    "POST /protected_resources": {
+      "sdkMethod": "create_protected_resource",
+      "service": "protected_resources"
+    },
+    "GET /protected_resources/{id}": {
+      "sdkMethod": "get_protected_resource",
+      "service": "protected_resources"
+    },
+    "PATCH /protected_resources/{id}": {
+      "sdkMethod": "update_protected_resource",
+      "service": "protected_resources"
+    },
+    "DELETE /protected_resources/{id}": {
+      "sdkMethod": "delete_protected_resource",
+      "service": "protected_resources"
+    },
+    "PUT /protected_resources/{id}/agent_blueprints/{agent_blueprint_id}": {
+      "sdkMethod": "update_protected_resource_agent_blueprint",
+      "service": "protected_resources"
+    },
+    "DELETE /protected_resources/{id}/agent_blueprints/{agent_blueprint_id}": {
+      "sdkMethod": "delete_protected_resource_agent_blueprint",
+      "service": "protected_resources"
+    },
+    "GET /protected_resources/{id}/indicators": {
+      "sdkMethod": "list_protected_resource_indicators",
+      "service": "protected_resources"
+    },
+    "PUT /protected_resources/{id}/indicators/{indicator_id}": {
+      "sdkMethod": "update_protected_resource_indicator",
+      "service": "protected_resources"
+    },
+    "DELETE /protected_resources/{id}/indicators/{indicator_id}": {
+      "sdkMethod": "delete_protected_resource_indicator",
+      "service": "protected_resources"
+    },
+    "GET /protected_resources/{id}/permissions": {
+      "sdkMethod": "list_protected_resource_permissions",
+      "service": "protected_resources"
+    },
+    "POST /protected_resources/{id}/permissions": {
+      "sdkMethod": "create_protected_resource_permission",
+      "service": "protected_resources"
+    },
+    "PUT /protected_resources/{id}/permissions/{permission_slug}": {
+      "sdkMethod": "update_protected_resource_permission",
+      "service": "protected_resources"
+    },
+    "DELETE /protected_resources/{id}/permissions/{permission_slug}": {
+      "sdkMethod": "delete_protected_resource_permission",
+      "service": "protected_resources"
     },
     "POST /radar/attempts": {
       "sdkMethod": "create_attempt",
@@ -3001,6 +3184,10 @@
       "sdkMethod": "get_user_by_external_id",
       "service": "user_management"
     },
+    "GET /user_management/users/identities/{provider}/{idp_id}": {
+      "sdkMethod": "get_identity",
+      "service": "user_management"
+    },
     "GET /user_management/users/{id}": {
       "sdkMethod": "get_user",
       "service": "user_management"
@@ -3073,6 +3260,18 @@
       "sdkMethod": "update_jwt_template",
       "service": "user_management"
     },
+    "GET /user_management/logout_uris": {
+      "sdkMethod": "list_logout_uris",
+      "service": "user_management"
+    },
+    "POST /user_management/logout_uris": {
+      "sdkMethod": "create_logout_uris",
+      "service": "user_management"
+    },
+    "DELETE /user_management/logout_uris/{id}": {
+      "sdkMethod": "delete_logout_uris",
+      "service": "user_management"
+    },
     "POST /user_management/magic_auth": {
       "sdkMethod": "create_magic_auth",
       "service": "user_management"
@@ -3087,6 +3286,14 @@
     },
     "POST /user_management/redirect_uris": {
       "sdkMethod": "create_redirect_uri",
+      "service": "user_management"
+    },
+    "GET /user_management/redirect_uris/{id}": {
+      "sdkMethod": "get_redirect_uris",
+      "service": "user_management"
+    },
+    "PATCH /user_management/redirect_uris/{id}": {
+      "sdkMethod": "update_redirect_uris",
       "service": "user_management"
     },
     "DELETE /user_management/redirect_uris/{id}": {
@@ -3169,6 +3376,10 @@
       "sdkMethod": "list_organization_membership_groups",
       "service": "organization_membership"
     },
+    "GET /vault/v1/keys": {
+      "sdkMethod": "list_keys",
+      "service": "vault"
+    },
     "POST /vault/v1/keys/data-key": {
       "sdkMethod": "create_data_key",
       "service": "vault"
@@ -3177,8 +3388,24 @@
       "sdkMethod": "create_decrypt",
       "service": "vault"
     },
+    "PUT /vault/v1/keys/metadata": {
+      "sdkMethod": "update_metadata",
+      "service": "vault"
+    },
     "POST /vault/v1/keys/rekey": {
       "sdkMethod": "create_rekey",
+      "service": "vault"
+    },
+    "GET /vault/v1/keys/{id}": {
+      "sdkMethod": "get_key",
+      "service": "vault"
+    },
+    "PUT /vault/v1/keys/{id}": {
+      "sdkMethod": "update_key",
+      "service": "vault"
+    },
+    "DELETE /vault/v1/keys/{id}": {
+      "sdkMethod": "delete_key",
       "service": "vault"
     },
     "GET /vault/v1/kv": {
@@ -3236,14 +3463,6 @@
     "POST /widgets/token": {
       "sdkMethod": "create_token",
       "service": "widgets"
-    },
-    "GET /agents/registrations": {
-      "sdkMethod": "list_registrations",
-      "service": "agents"
-    },
-    "GET /user_management/users/identities/{provider}/{idp_id}": {
-      "sdkMethod": "get_identity",
-      "service": "user_management"
     }
   }
 }

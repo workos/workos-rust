@@ -17,6 +17,12 @@ pub struct AgentRegistrationClaimCompletedData {
     /// The ID of the organization the registration belongs to.
     #[serde(skip_serializing_if = "Option::is_none", default)]
     pub organization_id: Option<String>,
+    /// The ID of the agent identity the registration belongs to after the claim.
+    #[serde(skip_serializing_if = "Option::is_none", default)]
+    pub agent_identity_id: Option<String>,
+    /// Whether this claim merged the registration's agent identity into an existing identity that already owned the claim email. When `true`, an `agent.identity.merged` event is also emitted.
+    #[serde(skip_serializing_if = "Option::is_none", default)]
+    pub agent_identity_merged: Option<bool>,
     /// The ID of the claim attempt that completed the claim.
     pub completed_by_attempt_id: String,
     /// The user who completed the claim.

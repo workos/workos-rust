@@ -235,6 +235,49 @@ impl GetAccessTokenParams {
     }
 }
 
+#[derive(Debug, Clone, Serialize)]
+pub struct ListOrganizationDataIntegrationConfigurationsParams {
+    /// Select the provider configuration for `user` connections or `organization` shared connections. Defaults to `user`; never falls back to the other ownership.
+    ///
+    /// Defaults to `user`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub ownership: Option<PipesProviderOwnership>,
+}
+
+impl Default for ListOrganizationDataIntegrationConfigurationsParams {
+    #[allow(deprecated)]
+    fn default() -> Self {
+        Self {
+            ownership: Some(PipesProviderOwnership::User),
+        }
+    }
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct UpdateOrganizationDataIntegrationConfigurationParams {
+    /// Select the provider configuration for `user` connections or `organization` shared connections. Defaults to `user`; never falls back to the other ownership.
+    ///
+    /// Defaults to `user`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub ownership: Option<PipesProviderOwnership>,
+    /// Request body sent with this call.
+    ///
+    /// Required.
+    #[serde(skip)]
+    pub body: ConfigureDataIntegrationBody,
+}
+
+impl UpdateOrganizationDataIntegrationConfigurationParams {
+    /// Construct a new `UpdateOrganizationDataIntegrationConfigurationParams` with the required fields set.
+    #[allow(deprecated)]
+    pub fn new(body: ConfigureDataIntegrationBody) -> Self {
+        Self {
+            ownership: Some(PipesProviderOwnership::User),
+            body,
+        }
+    }
+}
+
 #[derive(Debug, Clone, Default, Serialize)]
 pub struct GetOrganizationConnectedAccountParams {
     /// Set to `true` to use the plural connection contract. When omitted or `false`, only the compatibility connection is considered.
@@ -444,7 +487,10 @@ impl<'a> PipesApi<'a> {
     ) -> impl futures_util::Stream<Item = Result<DataIntegration, Error>> + '_ {
         crate::pagination::auto_paginate_pages(move |after| {
             let mut params = params.clone();
-            params.after = after;
+            if after.is_some() {
+                params.before = None;
+                params.after = after;
+            }
             async move {
                 let page = self.list_data_integrations(params).await?;
                 Ok((page.data, page.list_metadata.after))
@@ -826,6 +872,73 @@ impl<'a> PipesApi<'a> {
         let provider = crate::client::path_segment(provider);
         let path = format!("/data-integrations/{provider}/token");
         let method = http::Method::POST;
+        self.client
+            .request_with_body_opts(method, &path, &params, Some(&params.body), options)
+            .await
+    }
+
+    /// List providers for an organization
+    ///
+    /// Returns a list of all providers available to the specified organization, along with any configured custom OAuth scopes, enabled state, and organization-managed credentials where applicable.
+    pub async fn list_organization_data_integration_configurations(
+        &self,
+        organization_id: &str,
+        params: ListOrganizationDataIntegrationConfigurationsParams,
+    ) -> Result<DataIntegrationConfigurationListResponse, Error> {
+        self.list_organization_data_integration_configurations_with_options(
+            organization_id,
+            params,
+            None,
+        )
+        .await
+    }
+
+    /// Variant of [`Self::list_organization_data_integration_configurations`] that accepts per-request [`crate::RequestOptions`].
+    pub async fn list_organization_data_integration_configurations_with_options(
+        &self,
+        organization_id: &str,
+        params: ListOrganizationDataIntegrationConfigurationsParams,
+        options: Option<&crate::RequestOptions>,
+    ) -> Result<DataIntegrationConfigurationListResponse, Error> {
+        let organization_id = crate::client::path_segment(organization_id);
+        let path = format!("/organizations/{organization_id}/data_integration_configurations");
+        let method = http::Method::GET;
+        self.client
+            .request_with_query_opts(method, &path, &params, options)
+            .await
+    }
+
+    /// Configure a provider for an organization
+    ///
+    /// Creates or updates an organization's provider configuration. Use this endpoint to enable or disable a provider, set custom OAuth scopes, or supply organization-managed OAuth credentials.
+    pub async fn update_organization_data_integration_configuration(
+        &self,
+        organization_id: &str,
+        slug: &str,
+        params: UpdateOrganizationDataIntegrationConfigurationParams,
+    ) -> Result<DataIntegrationConfigurationResponse, Error> {
+        self.update_organization_data_integration_configuration_with_options(
+            organization_id,
+            slug,
+            params,
+            None,
+        )
+        .await
+    }
+
+    /// Variant of [`Self::update_organization_data_integration_configuration`] that accepts per-request [`crate::RequestOptions`].
+    pub async fn update_organization_data_integration_configuration_with_options(
+        &self,
+        organization_id: &str,
+        slug: &str,
+        params: UpdateOrganizationDataIntegrationConfigurationParams,
+        options: Option<&crate::RequestOptions>,
+    ) -> Result<DataIntegrationConfigurationResponse, Error> {
+        let organization_id = crate::client::path_segment(organization_id);
+        let slug = crate::client::path_segment(slug);
+        let path =
+            format!("/organizations/{organization_id}/data_integration_configurations/{slug}");
+        let method = http::Method::PUT;
         self.client
             .request_with_body_opts(method, &path, &params, Some(&params.body), options)
             .await

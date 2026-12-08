@@ -13,10 +13,10 @@ pub struct ConfigureDataIntegrationBody {
     /// The OAuth scopes to request for the organization. Pass `null` to inherit the provider scopes.
     #[serde(skip_serializing_if = "Option::is_none", default)]
     pub scopes: Option<Vec<String>>,
-    /// The OAuth client ID of the organization's own application. Must be provided together with `client_secret`, and only for providers whose credentials are supplied by the organization.
+    /// The OAuth client ID of the organization's own application. Providing it replaces the stored credentials. Omit both fields to preserve them. Only accepted for providers whose credentials are supplied by the organization.
     #[serde(skip_serializing_if = "Option::is_none", default)]
     pub client_id: Option<String>,
-    /// The OAuth client secret of the organization's own application. Must be provided together with `client_id`.
+    /// The OAuth client secret of the organization's own application. Requires `client_id`. Omit it for eligible public OAuth clients.
     #[serde(skip_serializing_if = "Option::is_none", default)]
     pub client_secret: Option<crate::SecretString>,
     /// Provider-specific config values to set for the organization, keyed by config field. Only fields the provider declares are accepted, and each value must match that field's pattern. Accepted only for providers whose credentials are organization-managed; for shared or custom credential providers, config belongs on the integration itself (via the data-integrations API) and supplying it here is rejected.

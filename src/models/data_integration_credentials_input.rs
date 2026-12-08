@@ -13,7 +13,7 @@ pub struct DataIntegrationCredentialsInput {
     /// OAuth client ID for the provider app. Required when `type` is `custom`; omit for `organization`.
     #[serde(skip_serializing_if = "Option::is_none", default)]
     pub client_id: Option<String>,
-    /// OAuth client secret for the provider app. Required when `type` is `custom`; omit for `organization`.
+    /// OAuth client secret for the provider app. Omit for eligible public OAuth clients or `organization` credentials.
     #[serde(skip_serializing_if = "Option::is_none", default)]
     pub client_secret: Option<crate::SecretString>,
 }

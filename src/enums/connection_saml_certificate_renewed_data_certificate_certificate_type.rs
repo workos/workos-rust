@@ -6,7 +6,7 @@ use std::str::FromStr;
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 #[non_exhaustive]
-pub enum ConnectionSAMLCertificateRenewedDataCertificateCertificateType {
+pub enum ConnectionSamlCertificateRenewedDataCertificateCertificateType {
     ResponseSigning,
     RequestSigning,
     ResponseEncryption,
@@ -17,7 +17,7 @@ pub enum ConnectionSAMLCertificateRenewedDataCertificateCertificateType {
     Unknown(String),
 }
 
-impl ConnectionSAMLCertificateRenewedDataCertificateCertificateType {
+impl ConnectionSamlCertificateRenewedDataCertificateCertificateType {
     /// Canonical wire string for this value. For [`Self::Unknown`] returns the
     /// original wire value as received from the API.
     #[allow(deprecated)]
@@ -31,19 +31,19 @@ impl ConnectionSAMLCertificateRenewedDataCertificateCertificateType {
     }
 }
 
-impl fmt::Display for ConnectionSAMLCertificateRenewedDataCertificateCertificateType {
+impl fmt::Display for ConnectionSamlCertificateRenewedDataCertificateCertificateType {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str(self.as_str())
     }
 }
 
-impl AsRef<str> for ConnectionSAMLCertificateRenewedDataCertificateCertificateType {
+impl AsRef<str> for ConnectionSamlCertificateRenewedDataCertificateCertificateType {
     fn as_ref(&self) -> &str {
         self.as_str()
     }
 }
 
-impl FromStr for ConnectionSAMLCertificateRenewedDataCertificateCertificateType {
+impl FromStr for ConnectionSamlCertificateRenewedDataCertificateCertificateType {
     type Err = std::convert::Infallible;
     #[allow(deprecated)]
     fn from_str(s: &str) -> Result<Self, Self::Err> {
@@ -56,7 +56,7 @@ impl FromStr for ConnectionSAMLCertificateRenewedDataCertificateCertificateType 
     }
 }
 
-impl From<String> for ConnectionSAMLCertificateRenewedDataCertificateCertificateType {
+impl From<String> for ConnectionSamlCertificateRenewedDataCertificateCertificateType {
     fn from(s: String) -> Self {
         // Reuse the original `String` allocation in the fallback branch.
         match Self::from_str(&s) {
@@ -66,19 +66,19 @@ impl From<String> for ConnectionSAMLCertificateRenewedDataCertificateCertificate
     }
 }
 
-impl From<&str> for ConnectionSAMLCertificateRenewedDataCertificateCertificateType {
+impl From<&str> for ConnectionSamlCertificateRenewedDataCertificateCertificateType {
     fn from(s: &str) -> Self {
         Self::from_str(s).unwrap_or_else(|_| Self::Unknown(s.to_string()))
     }
 }
 
-impl Serialize for ConnectionSAMLCertificateRenewedDataCertificateCertificateType {
+impl Serialize for ConnectionSamlCertificateRenewedDataCertificateCertificateType {
     fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
         serializer.serialize_str(self.as_str())
     }
 }
 
-impl<'de> Deserialize<'de> for ConnectionSAMLCertificateRenewedDataCertificateCertificateType {
+impl<'de> Deserialize<'de> for ConnectionSamlCertificateRenewedDataCertificateCertificateType {
     fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
         let s = String::deserialize(deserializer)?;
         Ok(Self::from(s))

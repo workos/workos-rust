@@ -7,7 +7,7 @@ use crate::enums::*;
 use serde::{Deserialize, Serialize};
 /// The event payload.
 #[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct AuthenticationSSOSucceededData {
+pub struct AuthenticationSsoSucceededData {
     #[serde(rename = "type")]
     pub type_: String,
     pub status: String,
@@ -23,5 +23,5 @@ pub struct AuthenticationSSOSucceededData {
     /// The email address of the user.
     pub email: String,
     /// SSO connection details.
-    pub sso: AuthenticationSSOSucceededDataSSO,
+    pub sso: AuthenticationSsoSucceededDataSso,
 }

@@ -9,7 +9,7 @@ use std::str::FromStr;
 pub enum PatchConnectionOidcOptionsTokenAuthenticationMethod {
     ClientSecretPost,
     ClientSecretBasic,
-    PrivateKeyJWT,
+    PrivateKeyJwt,
     /// Wire value not recognized by this SDK version. The original
     /// string is preserved verbatim. WorkOS may add new enum values
     /// server-side; matching on this variant lets callers handle
@@ -25,7 +25,7 @@ impl PatchConnectionOidcOptionsTokenAuthenticationMethod {
         match self {
             Self::ClientSecretPost => "client_secret_post",
             Self::ClientSecretBasic => "client_secret_basic",
-            Self::PrivateKeyJWT => "private_key_jwt",
+            Self::PrivateKeyJwt => "private_key_jwt",
             Self::Unknown(s) => s.as_str(),
         }
     }
@@ -50,7 +50,7 @@ impl FromStr for PatchConnectionOidcOptionsTokenAuthenticationMethod {
         Ok(match s {
             "client_secret_post" => Self::ClientSecretPost,
             "client_secret_basic" => Self::ClientSecretBasic,
-            "private_key_jwt" => Self::PrivateKeyJWT,
+            "private_key_jwt" => Self::PrivateKeyJwt,
             other => Self::Unknown(other.to_string()),
         })
     }

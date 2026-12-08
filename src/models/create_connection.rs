@@ -23,7 +23,7 @@ pub struct CreateConnection {
     pub attribute_maps: Option<CreateConnectionAttributeMaps>,
     /// Protocol configuration for SAML connections. Mutually exclusive with `oidc_options`.
     #[serde(skip_serializing_if = "Option::is_none", default)]
-    pub saml_options: Option<CreateConnectionSAMLOptions>,
+    pub saml_options: Option<CreateConnectionSamlOptions>,
     /// Protocol configuration for OIDC connections. Mutually exclusive with `saml_options`.
     #[serde(skip_serializing_if = "Option::is_none", default)]
     pub oidc_options: Option<CreateConnectionOidcOptions>,

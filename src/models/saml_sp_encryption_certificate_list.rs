@@ -6,8 +6,8 @@ use super::*;
 use crate::enums::*;
 use serde::{Deserialize, Serialize};
 #[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct SAMLSpEncryptionCertificateList {
+pub struct SamlSpEncryptionCertificateList {
     pub object: String,
     /// Every Service Provider encryption certificate on the Connection, including expired ones.
-    pub data: Vec<SAMLSpEncryptionCertificate>,
+    pub data: Vec<SamlSpEncryptionCertificate>,
 }

@@ -118,7 +118,10 @@ impl<'a> WebhooksApi<'a> {
     ) -> impl futures_util::Stream<Item = Result<WebhookEndpoint, Error>> + '_ {
         crate::pagination::auto_paginate_pages(move |after| {
             let mut params = params.clone();
-            params.after = after;
+            if after.is_some() {
+                params.before = None;
+                params.after = after;
+            }
             async move {
                 let page = self.list_webhook_endpoints(params).await?;
                 Ok((page.data, page.list_metadata.after))

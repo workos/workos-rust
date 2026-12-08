@@ -7,7 +7,7 @@ use crate::enums::*;
 use serde::{Deserialize, Serialize};
 /// The connection with the expiring certificate.
 #[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct ConnectionSAMLCertificateRenewalRequiredDataConnection {
+pub struct ConnectionSamlCertificateRenewalRequiredDataConnection {
     /// Unique identifier of the connection.
     pub id: String,
     /// The ID of the organization the connection belongs to.

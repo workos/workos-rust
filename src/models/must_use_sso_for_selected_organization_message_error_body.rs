@@ -6,6 +6,6 @@ use super::*;
 use crate::enums::*;
 use serde::{Deserialize, Serialize};
 #[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct MustUseSSOForSelectedOrganizationMessageErrorBody {
+pub struct MustUseSsoForSelectedOrganizationMessageErrorBody {
     pub message: String,
 }

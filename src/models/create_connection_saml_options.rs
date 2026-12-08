@@ -6,7 +6,7 @@ use super::*;
 use crate::enums::*;
 use serde::{Deserialize, Serialize};
 #[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct CreateConnectionSAMLOptions {
+pub struct CreateConnectionSamlOptions {
     /// The Identity Provider metadata URL. When provided, the IdP fields and signing certificates are imported from the metadata document. Mutually exclusive with the manual IdP fields.
     #[serde(skip_serializing_if = "Option::is_none", default)]
     pub idp_metadata_url: Option<String>,

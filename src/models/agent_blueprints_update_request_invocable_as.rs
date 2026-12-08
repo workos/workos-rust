@@ -8,7 +8,7 @@ use serde::{Deserialize, Serialize};
 /// How sessions may be minted from this blueprint. Omitted lists are left unchanged.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct AgentBlueprintsUpdateRequestInvocableAs {
-    /// Instance types that may be minted from this blueprint: `delegated` and/or `autonomous`. At least one is required; existing sessions of a removed type are refused at their next refresh.
+    /// Instance types that may be minted from this blueprint: any of `delegated`, `autonomous`, and `anonymous`. At least one is required; existing sessions of a removed type are refused at their next refresh.
     #[serde(skip_serializing_if = "Option::is_none", default)]
     pub instance_types: Option<Vec<AgentBlueprintsUpdateRequestInvocableAsInstanceTypes>>,
 }

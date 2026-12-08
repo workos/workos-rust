@@ -6,7 +6,7 @@ use super::*;
 use crate::enums::*;
 use serde::{Deserialize, Serialize};
 #[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct SSOLogoutAuthorizeRequest {
+pub struct SsoLogoutAuthorizeRequest {
     /// The unique ID of the profile to log out.
     pub profile_id: String,
 }

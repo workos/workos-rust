@@ -6,7 +6,7 @@ use super::*;
 use crate::enums::*;
 use serde::{Deserialize, Serialize};
 #[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct SSOAuthorizeUrlResponse {
+pub struct SsoAuthorizeUrlResponse {
     /// An OAuth 2.0 authorization URL.
     pub url: String,
 }

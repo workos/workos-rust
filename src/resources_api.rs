@@ -18,10 +18,10 @@ use crate::resources::OrganizationMembershipApi;
 use crate::resources::OrganizationsApi;
 use crate::resources::OrganizationsIssuerTrustsApi;
 use crate::resources::PipesApi;
-use crate::resources::PipesProviderApi;
 use crate::resources::PlatformTeamsApi;
+use crate::resources::ProtectedResourcesApi;
 use crate::resources::RadarApi;
-use crate::resources::SSOApi;
+use crate::resources::SsoApi;
 use crate::resources::UserManagementApi;
 use crate::resources::VaultApi;
 use crate::resources::WebhooksApi;
@@ -113,14 +113,14 @@ impl Client {
         PipesApi { client: self }
     }
 
-    /// Access the `pipes_provider` resource.
-    pub fn pipes_provider(&self) -> PipesProviderApi<'_> {
-        PipesProviderApi { client: self }
-    }
-
     /// Access the `platform_teams` resource.
     pub fn platform_teams(&self) -> PlatformTeamsApi<'_> {
         PlatformTeamsApi { client: self }
+    }
+
+    /// Access the `protected_resources` resource.
+    pub fn protected_resources(&self) -> ProtectedResourcesApi<'_> {
+        ProtectedResourcesApi { client: self }
     }
 
     /// Access the `radar` resource.
@@ -129,8 +129,8 @@ impl Client {
     }
 
     /// Access the `sso` resource.
-    pub fn sso(&self) -> SSOApi<'_> {
-        SSOApi { client: self }
+    pub fn sso(&self) -> SsoApi<'_> {
+        SsoApi { client: self }
     }
 
     /// Access the `user_management` resource.

@@ -7,9 +7,9 @@ use crate::enums::*;
 use serde::{Deserialize, Serialize};
 /// The new SAML certificate details.
 #[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct ConnectionSAMLCertificateReplacedDataCertificate {
+pub struct ConnectionSamlCertificateReplacedDataCertificate {
     /// The type of the SAML certificate.
-    pub certificate_type: ConnectionSAMLCertificateReplacedDataCertificateCertificateType,
+    pub certificate_type: ConnectionSamlCertificateReplacedDataCertificateCertificateType,
     /// An ISO 8601 timestamp.
     pub expiry_date: String,
     /// The expiry date of the certificate that was replaced. Absent when the connection had no certificate of this type.

@@ -10,6 +10,6 @@ use serde::{Deserialize, Serialize};
 pub struct AgentBlueprintsCreateRequestPermission {
     /// Slug of a permission in the environment.
     pub slug: String,
-    /// Instance types whose sessions receive the permission: `delegated`, `autonomous`, or both. Agent-delegated chaining and refreshes use the type of the presenting instance.
+    /// Instance types whose sessions receive the permission: any of `delegated`, `autonomous`, and `anonymous`. Agent-delegated chaining and refreshes use the type of the presenting instance.
     pub instance_types: Vec<AgentBlueprintsCreateRequestPermissionInstanceTypes>,
 }

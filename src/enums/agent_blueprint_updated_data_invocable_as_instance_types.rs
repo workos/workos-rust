@@ -9,6 +9,7 @@ use std::str::FromStr;
 pub enum AgentBlueprintUpdatedDataInvocableAsInstanceTypes {
     Delegated,
     Autonomous,
+    Anonymous,
     /// Wire value not recognized by this SDK version. The original
     /// string is preserved verbatim. WorkOS may add new enum values
     /// server-side; matching on this variant lets callers handle
@@ -24,6 +25,7 @@ impl AgentBlueprintUpdatedDataInvocableAsInstanceTypes {
         match self {
             Self::Delegated => "delegated",
             Self::Autonomous => "autonomous",
+            Self::Anonymous => "anonymous",
             Self::Unknown(s) => s.as_str(),
         }
     }
@@ -48,6 +50,7 @@ impl FromStr for AgentBlueprintUpdatedDataInvocableAsInstanceTypes {
         Ok(match s {
             "delegated" => Self::Delegated,
             "autonomous" => Self::Autonomous,
+            "anonymous" => Self::Anonymous,
             other => Self::Unknown(other.to_string()),
         })
     }

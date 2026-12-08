@@ -6,7 +6,7 @@ use std::str::FromStr;
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 #[non_exhaustive]
-pub enum SSOGrantType {
+pub enum SsoGrantType {
     AuthorizationCode,
     UrnIetfParamsOAuthGrantTypeTokenExchange,
     /// Wire value not recognized by this SDK version. The original
@@ -16,7 +16,7 @@ pub enum SSOGrantType {
     Unknown(String),
 }
 
-impl SSOGrantType {
+impl SsoGrantType {
     /// Canonical wire string for this value. For [`Self::Unknown`] returns the
     /// original wire value as received from the API.
     #[allow(deprecated)]
@@ -31,19 +31,19 @@ impl SSOGrantType {
     }
 }
 
-impl fmt::Display for SSOGrantType {
+impl fmt::Display for SsoGrantType {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str(self.as_str())
     }
 }
 
-impl AsRef<str> for SSOGrantType {
+impl AsRef<str> for SsoGrantType {
     fn as_ref(&self) -> &str {
         self.as_str()
     }
 }
 
-impl FromStr for SSOGrantType {
+impl FromStr for SsoGrantType {
     type Err = std::convert::Infallible;
     #[allow(deprecated)]
     fn from_str(s: &str) -> Result<Self, Self::Err> {
@@ -57,7 +57,7 @@ impl FromStr for SSOGrantType {
     }
 }
 
-impl From<String> for SSOGrantType {
+impl From<String> for SsoGrantType {
     fn from(s: String) -> Self {
         // Reuse the original `String` allocation in the fallback branch.
         match Self::from_str(&s) {
@@ -67,19 +67,19 @@ impl From<String> for SSOGrantType {
     }
 }
 
-impl From<&str> for SSOGrantType {
+impl From<&str> for SsoGrantType {
     fn from(s: &str) -> Self {
         Self::from_str(s).unwrap_or_else(|_| Self::Unknown(s.to_string()))
     }
 }
 
-impl Serialize for SSOGrantType {
+impl Serialize for SsoGrantType {
     fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
         serializer.serialize_str(self.as_str())
     }
 }
 
-impl<'de> Deserialize<'de> for SSOGrantType {
+impl<'de> Deserialize<'de> for SsoGrantType {
     fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
         let s = String::deserialize(deserializer)?;
         Ok(Self::from(s))

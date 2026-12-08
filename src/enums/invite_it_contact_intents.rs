@@ -7,7 +7,7 @@ use std::str::FromStr;
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 #[non_exhaustive]
 pub enum InviteItContactIntents {
-    SSO,
+    Sso,
     DirectorySync,
     LogStreams,
     DomainVerification,
@@ -25,7 +25,7 @@ impl InviteItContactIntents {
     #[allow(deprecated)]
     pub fn as_str(&self) -> &str {
         match self {
-            Self::SSO => "sso",
+            Self::Sso => "sso",
             Self::DirectorySync => "directory_sync",
             Self::LogStreams => "log_streams",
             Self::DomainVerification => "domain_verification",
@@ -52,7 +52,7 @@ impl FromStr for InviteItContactIntents {
     #[allow(deprecated)]
     fn from_str(s: &str) -> Result<Self, Self::Err> {
         Ok(match s {
-            "sso" => Self::SSO,
+            "sso" => Self::Sso,
             "directory_sync" => Self::DirectorySync,
             "log_streams" => Self::LogStreams,
             "domain_verification" => Self::DomainVerification,

@@ -601,13 +601,13 @@ pub struct CreateDeviceParams {
     ///
     /// Required.
     #[serde(skip)]
-    pub body: SSODeviceAuthorizationRequest,
+    pub body: SsoDeviceAuthorizationRequest,
 }
 
 impl CreateDeviceParams {
     /// Construct a new `CreateDeviceParams` with the required fields set.
     #[allow(deprecated)]
-    pub fn new(body: SSODeviceAuthorizationRequest) -> Self {
+    pub fn new(body: SsoDeviceAuthorizationRequest) -> Self {
         Self { body }
     }
 }
@@ -1054,18 +1054,67 @@ impl ResendInvitationParams {
 }
 
 #[derive(Debug, Clone, Serialize)]
-pub struct UpdateJWTTemplateParams {
+pub struct UpdateJwtTemplateParams {
     /// Request body sent with this call.
     ///
     /// Required.
     #[serde(skip)]
-    pub body: UpdateJWTTemplate,
+    pub body: UpdateJwtTemplate,
 }
 
-impl UpdateJWTTemplateParams {
-    /// Construct a new `UpdateJWTTemplateParams` with the required fields set.
+impl UpdateJwtTemplateParams {
+    /// Construct a new `UpdateJwtTemplateParams` with the required fields set.
     #[allow(deprecated)]
-    pub fn new(body: UpdateJWTTemplate) -> Self {
+    pub fn new(body: UpdateJwtTemplate) -> Self {
+        Self { body }
+    }
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct ListLogoutUrisParams {
+    /// An object ID that defines your place in the list. When the ID is not present, you are at the end of the list. For example, if you make a list request and receive 100 objects, ending with `"obj_123"`, your subsequent call can include `before="obj_123"` to fetch a new batch of objects before `"obj_123"`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub before: Option<String>,
+    /// An object ID that defines your place in the list. When the ID is not present, you are at the end of the list. For example, if you make a list request and receive 100 objects, ending with `"obj_123"`, your subsequent call can include `after="obj_123"` to fetch a new batch of objects after `"obj_123"`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub after: Option<String>,
+    /// Upper limit on the number of objects to return, between `1` and `100`.
+    ///
+    /// Defaults to `10`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub limit: Option<i64>,
+    /// Order the results by the creation time. Supported values are `"asc"` (ascending), `"desc"` (descending), and `"normal"` (descending with reversed cursor semantics where `before` fetches older records and `after` fetches newer records).
+    ///
+    /// Defaults to `desc`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub order: Option<PaginationOrder>,
+}
+
+impl Default for ListLogoutUrisParams {
+    #[allow(deprecated)]
+    fn default() -> Self {
+        Self {
+            before: Default::default(),
+            after: Default::default(),
+            limit: Some(10),
+            order: Some(PaginationOrder::Desc),
+        }
+    }
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct CreateLogoutUrisParams {
+    /// Request body sent with this call.
+    ///
+    /// Required.
+    #[serde(skip)]
+    pub body: LogoutUrisCreateRequest,
+}
+
+impl CreateLogoutUrisParams {
+    /// Construct a new `CreateLogoutUrisParams` with the required fields set.
+    #[allow(deprecated)]
+    pub fn new(body: LogoutUrisCreateRequest) -> Self {
         Self { body }
     }
 }
@@ -1132,6 +1181,23 @@ impl CreateRedirectUriParams {
     /// Construct a new `CreateRedirectUriParams` with the required fields set.
     #[allow(deprecated)]
     pub fn new(body: CreateRedirectUri) -> Self {
+        Self { body }
+    }
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct UpdateRedirectUrisParams {
+    /// Request body sent with this call.
+    ///
+    /// Required.
+    #[serde(skip)]
+    pub body: UpdateRedirectUri,
+}
+
+impl UpdateRedirectUrisParams {
+    /// Construct a new `UpdateRedirectUrisParams` with the required fields set.
+    #[allow(deprecated)]
+    pub fn new(body: UpdateRedirectUri) -> Self {
         Self { body }
     }
 }
@@ -1333,8 +1399,9 @@ impl<'a> UserManagementApi<'a> {
         if !self.client.client_id().is_empty() {
             body["client_id"] = serde_json::Value::String(self.client.client_id().to_string());
         }
-        if !self.client.api_key().is_empty() {
-            body["client_secret"] = serde_json::Value::String(self.client.api_key().to_string());
+        let client_secret = self.client.client_secret("authenticate_with_password")?;
+        if let Some(client_secret) = client_secret {
+            body["client_secret"] = serde_json::Value::String(client_secret.to_string());
         }
         #[derive(Serialize)]
         struct EmptyQuery {}
@@ -1374,8 +1441,9 @@ impl<'a> UserManagementApi<'a> {
         if !self.client.client_id().is_empty() {
             body["client_id"] = serde_json::Value::String(self.client.client_id().to_string());
         }
-        if !self.client.api_key().is_empty() {
-            body["client_secret"] = serde_json::Value::String(self.client.api_key().to_string());
+        let client_secret = self.client.client_secret("authenticate_with_code")?;
+        if let Some(client_secret) = client_secret {
+            body["client_secret"] = serde_json::Value::String(client_secret.to_string());
         }
         #[derive(Serialize)]
         struct EmptyQuery {}
@@ -1414,8 +1482,11 @@ impl<'a> UserManagementApi<'a> {
         if !self.client.client_id().is_empty() {
             body["client_id"] = serde_json::Value::String(self.client.client_id().to_string());
         }
-        if !self.client.api_key().is_empty() {
-            body["client_secret"] = serde_json::Value::String(self.client.api_key().to_string());
+        let client_secret = self
+            .client
+            .client_secret("authenticate_with_refresh_token")?;
+        if let Some(client_secret) = client_secret {
+            body["client_secret"] = serde_json::Value::String(client_secret.to_string());
         }
         #[derive(Serialize)]
         struct EmptyQuery {}
@@ -1456,8 +1527,9 @@ impl<'a> UserManagementApi<'a> {
         if !self.client.client_id().is_empty() {
             body["client_id"] = serde_json::Value::String(self.client.client_id().to_string());
         }
-        if !self.client.api_key().is_empty() {
-            body["client_secret"] = serde_json::Value::String(self.client.api_key().to_string());
+        let client_secret = self.client.client_secret("authenticate_with_magic_auth")?;
+        if let Some(client_secret) = client_secret {
+            body["client_secret"] = serde_json::Value::String(client_secret.to_string());
         }
         #[derive(Serialize)]
         struct EmptyQuery {}
@@ -1496,8 +1568,11 @@ impl<'a> UserManagementApi<'a> {
         if !self.client.client_id().is_empty() {
             body["client_id"] = serde_json::Value::String(self.client.client_id().to_string());
         }
-        if !self.client.api_key().is_empty() {
-            body["client_secret"] = serde_json::Value::String(self.client.api_key().to_string());
+        let client_secret = self
+            .client
+            .client_secret("authenticate_with_email_verification")?;
+        if let Some(client_secret) = client_secret {
+            body["client_secret"] = serde_json::Value::String(client_secret.to_string());
         }
         #[derive(Serialize)]
         struct EmptyQuery {}
@@ -1536,8 +1611,9 @@ impl<'a> UserManagementApi<'a> {
         if !self.client.client_id().is_empty() {
             body["client_id"] = serde_json::Value::String(self.client.client_id().to_string());
         }
-        if !self.client.api_key().is_empty() {
-            body["client_secret"] = serde_json::Value::String(self.client.api_key().to_string());
+        let client_secret = self.client.client_secret("authenticate_with_totp")?;
+        if let Some(client_secret) = client_secret {
+            body["client_secret"] = serde_json::Value::String(client_secret.to_string());
         }
         #[derive(Serialize)]
         struct EmptyQuery {}
@@ -1576,8 +1652,11 @@ impl<'a> UserManagementApi<'a> {
         if !self.client.client_id().is_empty() {
             body["client_id"] = serde_json::Value::String(self.client.client_id().to_string());
         }
-        if !self.client.api_key().is_empty() {
-            body["client_secret"] = serde_json::Value::String(self.client.api_key().to_string());
+        let client_secret = self
+            .client
+            .client_secret("authenticate_with_organization_selection")?;
+        if let Some(client_secret) = client_secret {
+            body["client_secret"] = serde_json::Value::String(client_secret.to_string());
         }
         #[derive(Serialize)]
         struct EmptyQuery {}
@@ -1653,8 +1732,11 @@ impl<'a> UserManagementApi<'a> {
         if !self.client.client_id().is_empty() {
             body["client_id"] = serde_json::Value::String(self.client.client_id().to_string());
         }
-        if !self.client.api_key().is_empty() {
-            body["client_secret"] = serde_json::Value::String(self.client.api_key().to_string());
+        let client_secret = self
+            .client
+            .client_secret("authenticate_with_radar_email_challenge")?;
+        if let Some(client_secret) = client_secret {
+            body["client_secret"] = serde_json::Value::String(client_secret.to_string());
         }
         #[derive(Serialize)]
         struct EmptyQuery {}
@@ -1695,8 +1777,11 @@ impl<'a> UserManagementApi<'a> {
         if !self.client.client_id().is_empty() {
             body["client_id"] = serde_json::Value::String(self.client.client_id().to_string());
         }
-        if !self.client.api_key().is_empty() {
-            body["client_secret"] = serde_json::Value::String(self.client.api_key().to_string());
+        let client_secret = self
+            .client
+            .client_secret("authenticate_with_radar_sms_challenge")?;
+        if let Some(client_secret) = client_secret {
+            body["client_secret"] = serde_json::Value::String(client_secret.to_string());
         }
         #[derive(Serialize)]
         struct EmptyQuery {}
@@ -1877,7 +1962,10 @@ impl<'a> UserManagementApi<'a> {
     ) -> impl futures_util::Stream<Item = Result<AuthkitOAuthResource, Error>> + '_ {
         crate::pagination::auto_paginate_pages(move |after| {
             let mut params = params.clone();
-            params.after = after;
+            if after.is_some() {
+                params.before = None;
+                params.after = after;
+            }
             async move {
                 let page = self.list_authkit_oauth_resources(params).await?;
                 Ok((page.data, page.list_metadata.after))
@@ -1970,7 +2058,10 @@ impl<'a> UserManagementApi<'a> {
     ) -> impl futures_util::Stream<Item = Result<CorsOriginResponse, Error>> + '_ {
         crate::pagination::auto_paginate_pages(move |after| {
             let mut params = params.clone();
-            params.after = after;
+            if after.is_some() {
+                params.before = None;
+                params.after = after;
+            }
             async move {
                 let page = self.list_cors_origins(params).await?;
                 Ok((page.data, page.list_metadata.after))
@@ -2146,7 +2237,10 @@ impl<'a> UserManagementApi<'a> {
     ) -> impl futures_util::Stream<Item = Result<User, Error>> + '_ {
         crate::pagination::auto_paginate_pages(move |after| {
             let mut params = params.clone();
-            params.after = after;
+            if after.is_some() {
+                params.before = None;
+                params.after = after;
+            }
             async move {
                 let page = self.list_users(params).await?;
                 Ok((page.data, page.list_metadata.after))
@@ -2455,7 +2549,10 @@ impl<'a> UserManagementApi<'a> {
         crate::pagination::auto_paginate_pages(move |after| {
             let id = id.clone();
             let mut params = params.clone();
-            params.after = after;
+            if after.is_some() {
+                params.before = None;
+                params.after = after;
+            }
             async move {
                 let page = self.list_sessions(&id, params).await?;
                 Ok((page.data, page.list_metadata.after))
@@ -2502,7 +2599,10 @@ impl<'a> UserManagementApi<'a> {
     ) -> impl futures_util::Stream<Item = Result<UserInvite, Error>> + '_ {
         crate::pagination::auto_paginate_pages(move |after| {
             let mut params = params.clone();
-            params.after = after;
+            if after.is_some() {
+                params.before = None;
+                params.after = after;
+            }
             async move {
                 let page = self.list_invitations(params).await?;
                 Ok((page.data, page.list_metadata.after))
@@ -2644,7 +2744,7 @@ impl<'a> UserManagementApi<'a> {
     /// Get JWT template
     ///
     /// Get the JWT template for the current environment.
-    pub async fn list_jwt_template(&self) -> Result<JWTTemplateResponse, Error> {
+    pub async fn list_jwt_template(&self) -> Result<JwtTemplateResponse, Error> {
         self.list_jwt_template_with_options(None).await
     }
 
@@ -2652,7 +2752,7 @@ impl<'a> UserManagementApi<'a> {
     pub async fn list_jwt_template_with_options(
         &self,
         options: Option<&crate::RequestOptions>,
-    ) -> Result<JWTTemplateResponse, Error> {
+    ) -> Result<JwtTemplateResponse, Error> {
         let path = "/user_management/jwt_template".to_string();
         let method = http::Method::GET;
         self.client
@@ -2665,21 +2765,115 @@ impl<'a> UserManagementApi<'a> {
     /// Update the JWT template for the current environment.
     pub async fn update_jwt_template(
         &self,
-        params: UpdateJWTTemplateParams,
-    ) -> Result<JWTTemplateResponse, Error> {
+        params: UpdateJwtTemplateParams,
+    ) -> Result<JwtTemplateResponse, Error> {
         self.update_jwt_template_with_options(params, None).await
     }
 
     /// Variant of [`Self::update_jwt_template`] that accepts per-request [`crate::RequestOptions`].
     pub async fn update_jwt_template_with_options(
         &self,
-        params: UpdateJWTTemplateParams,
+        params: UpdateJwtTemplateParams,
         options: Option<&crate::RequestOptions>,
-    ) -> Result<JWTTemplateResponse, Error> {
+    ) -> Result<JwtTemplateResponse, Error> {
         let path = "/user_management/jwt_template".to_string();
         let method = http::Method::PUT;
         self.client
             .request_with_body_opts(method, &path, &params, Some(&params.body), options)
+            .await
+    }
+
+    /// List logout URIs
+    ///
+    /// Lists the logout URIs of the API key's application.
+    pub async fn list_logout_uris(
+        &self,
+        params: ListLogoutUrisParams,
+    ) -> Result<crate::pagination::Page<LogoutUri>, Error> {
+        self.list_logout_uris_with_options(params, None).await
+    }
+
+    /// Variant of [`Self::list_logout_uris`] that accepts per-request [`crate::RequestOptions`].
+    pub async fn list_logout_uris_with_options(
+        &self,
+        params: ListLogoutUrisParams,
+        options: Option<&crate::RequestOptions>,
+    ) -> Result<crate::pagination::Page<LogoutUri>, Error> {
+        let path = "/user_management/logout_uris".to_string();
+        let method = http::Method::GET;
+        self.client
+            .request_with_query_opts(method, &path, &params, options)
+            .await
+    }
+
+    /// Returns an async [`futures_util::Stream`] that yields every `LogoutUri`
+    /// across all pages, advancing the `after` cursor under the hood.
+    ///
+    /// ```ignore
+    /// use futures_util::TryStreamExt;
+    /// let all: Vec<LogoutUri> = self
+    ///     .list_logout_uris_auto_paging(params)
+    ///     .try_collect()
+    ///     .await?;
+    /// ```
+    pub fn list_logout_uris_auto_paging(
+        &self,
+        params: ListLogoutUrisParams,
+    ) -> impl futures_util::Stream<Item = Result<LogoutUri, Error>> + '_ {
+        crate::pagination::auto_paginate_pages(move |after| {
+            let mut params = params.clone();
+            if after.is_some() {
+                params.before = None;
+                params.after = after;
+            }
+            async move {
+                let page = self.list_logout_uris(params).await?;
+                Ok((page.data, page.list_metadata.after))
+            }
+        })
+    }
+
+    /// Create a logout URI
+    ///
+    /// Creates a new logout URI for the API key's application. The first logout URI of an application becomes its default.
+    pub async fn create_logout_uris(
+        &self,
+        params: CreateLogoutUrisParams,
+    ) -> Result<LogoutUri, Error> {
+        self.create_logout_uris_with_options(params, None).await
+    }
+
+    /// Variant of [`Self::create_logout_uris`] that accepts per-request [`crate::RequestOptions`].
+    pub async fn create_logout_uris_with_options(
+        &self,
+        params: CreateLogoutUrisParams,
+        options: Option<&crate::RequestOptions>,
+    ) -> Result<LogoutUri, Error> {
+        let path = "/user_management/logout_uris".to_string();
+        let method = http::Method::POST;
+        self.client
+            .request_with_body_opts(method, &path, &params, Some(&params.body), options)
+            .await
+    }
+
+    /// Delete a logout URI
+    ///
+    /// Deletes a logout URI from the API key's application. If it was the default, the application's oldest remaining logout URI becomes the default.
+    pub async fn delete_logout_uris(&self, id: &str) -> Result<(), Error> {
+        self.delete_logout_uris_with_options(id, None).await
+    }
+
+    /// Variant of [`Self::delete_logout_uris`] that accepts per-request [`crate::RequestOptions`].
+    pub async fn delete_logout_uris_with_options(
+        &self,
+        id: &str,
+        options: Option<&crate::RequestOptions>,
+    ) -> Result<(), Error> {
+        let id = crate::client::path_segment(id);
+        let path = format!("/user_management/logout_uris/{id}");
+        let method = http::Method::DELETE;
+        self.client
+            .request_with_query_opts_empty(method, &path, &(), options)
             .await
     }
 
@@ -2766,7 +2960,10 @@ impl<'a> UserManagementApi<'a> {
     ) -> impl futures_util::Stream<Item = Result<RedirectUri, Error>> + '_ {
         crate::pagination::auto_paginate_pages(move |after| {
             let mut params = params.clone();
-            params.after = after;
+            if after.is_some() {
+                params.before = None;
+                params.after = after;
+            }
             async move {
                 let page = self.list_redirect_uris(params).await?;
                 Ok((page.data, page.list_metadata.after))
@@ -2792,6 +2989,54 @@ impl<'a> UserManagementApi<'a> {
     ) -> Result<RedirectUri, Error> {
         let path = "/user_management/redirect_uris".to_string();
         let method = http::Method::POST;
+        self.client
+            .request_with_body_opts(method, &path, &params, Some(&params.body), options)
+            .await
+    }
+
+    /// Get a redirect URI
+    ///
+    /// Gets a redirect URI of an application.
+    pub async fn get_redirect_uris(&self, id: &str) -> Result<RedirectUri, Error> {
+        self.get_redirect_uris_with_options(id, None).await
+    }
+
+    /// Variant of [`Self::get_redirect_uris`] that accepts per-request [`crate::RequestOptions`].
+    pub async fn get_redirect_uris_with_options(
+        &self,
+        id: &str,
+        options: Option<&crate::RequestOptions>,
+    ) -> Result<RedirectUri, Error> {
+        let id = crate::client::path_segment(id);
+        let path = format!("/user_management/redirect_uris/{id}");
+        let method = http::Method::GET;
+        self.client
+            .request_with_query_opts(method, &path, &(), options)
+            .await
+    }
+
+    /// Update a redirect URI
+    ///
+    /// Updates a redirect URI. Setting `default` to `true` makes it the application's default redirect URI in place of the previous one. An application always has one default, so `default` cannot be set to `false` on the current default; set another redirect URI as the default instead.
+    pub async fn update_redirect_uris(
+        &self,
+        id: &str,
+        params: UpdateRedirectUrisParams,
+    ) -> Result<RedirectUri, Error> {
+        self.update_redirect_uris_with_options(id, params, None)
+            .await
+    }
+
+    /// Variant of [`Self::update_redirect_uris`] that accepts per-request [`crate::RequestOptions`].
+    pub async fn update_redirect_uris_with_options(
+        &self,
+        id: &str,
+        params: UpdateRedirectUrisParams,
+        options: Option<&crate::RequestOptions>,
+    ) -> Result<RedirectUri, Error> {
+        let id = crate::client::path_segment(id);
+        let path = format!("/user_management/redirect_uris/{id}");
+        let method = http::Method::PATCH;
         self.client
             .request_with_body_opts(method, &path, &params, Some(&params.body), options)
             .await
@@ -2865,7 +3110,10 @@ impl<'a> UserManagementApi<'a> {
         crate::pagination::auto_paginate_pages(move |after| {
             let user_id = user_id.clone();
             let mut params = params.clone();
-            params.after = after;
+            if after.is_some() {
+                params.before = None;
+                params.after = after;
+            }
             async move {
                 let page = self
                     .list_user_authorized_applications(&user_id, params)
@@ -3058,7 +3306,10 @@ impl<'a> UserManagementApi<'a> {
         crate::pagination::auto_paginate_pages(move |after| {
             let id = id.clone();
             let mut params = params.clone();
-            params.after = after;
+            if after.is_some() {
+                params.before = None;
+                params.after = after;
+            }
             async move {
                 let page = self.list_waitlist_entries(&id, params).await?;
                 Ok((page.data, page.list_metadata.after))
@@ -3139,7 +3390,10 @@ impl<'a> UserManagementApi<'a> {
         crate::pagination::auto_paginate_pages(move |after| {
             let user_id = user_id.clone();
             let mut params = params.clone();
-            params.after = after;
+            if after.is_some() {
+                params.before = None;
+                params.after = after;
+            }
             async move {
                 let page = self.list_user_api_keys(&user_id, params).await?;
                 Ok((page.data, page.list_metadata.after))

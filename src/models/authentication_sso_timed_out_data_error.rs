@@ -7,7 +7,7 @@ use crate::enums::*;
 use serde::{Deserialize, Serialize};
 /// Details about the authentication error.
 #[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct AuthenticationSSOTimedOutDataError {
+pub struct AuthenticationSsoTimedOutDataError {
     /// The error code.
     pub code: String,
     /// A human-readable error message.

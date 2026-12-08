@@ -1,0 +1,13 @@
+{
+  "id": "app_authz_01EHWNCE74X7JSDV0X3SZ3KJNY",
+  "kind": "authorization_code",
+  "authkit_authorization_code_id": "01EHWNCE74X7JSDV0X3SZ3KJNY",
+  "device_authorization_id": "test_device_authorization_id",
+  "session_refresh_token_id": "test_session_refresh_token_id",
+  "connection_id": "test_connection_id",
+  "issuer_trust_id": "test_issuer_trust_id",
+  "application_credential_id": "test_application_credential_id",
+  "parent_application_grant_id": "test_parent_application_grant_id",
+  "session_id": "test_session_id",
+  "workos_api_key_id": "test_workos_api_key_id"
+}

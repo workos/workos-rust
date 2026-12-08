@@ -245,7 +245,10 @@ impl<'a> ConnectApi<'a> {
     ) -> impl futures_util::Stream<Item = Result<ConnectApplication, Error>> + '_ {
         crate::pagination::auto_paginate_pages(move |after| {
             let mut params = params.clone();
-            params.after = after;
+            if after.is_some() {
+                params.before = None;
+                params.after = after;
+            }
             async move {
                 let page = self.list_applications(params).await?;
                 Ok((page.data, page.list_metadata.after))

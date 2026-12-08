@@ -7,11 +7,11 @@ use crate::enums::*;
 use serde::{Deserialize, Serialize};
 /// The event payload.
 #[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct ConnectionSAMLCertificateRenewedData {
+pub struct ConnectionSamlCertificateRenewedData {
     /// The connection with the renewed certificate.
-    pub connection: ConnectionSAMLCertificateRenewedDataConnection,
+    pub connection: ConnectionSamlCertificateRenewedDataConnection,
     /// The renewed SAML certificate details.
-    pub certificate: ConnectionSAMLCertificateRenewedDataCertificate,
+    pub certificate: ConnectionSamlCertificateRenewedDataCertificate,
     /// An ISO 8601 timestamp.
     pub renewed_at: String,
 }

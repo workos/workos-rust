@@ -36,7 +36,7 @@ pub struct CustomProviderDefinition {
     /// The Content-Type used when exchanging the token request.
     #[serde(skip_serializing_if = "Option::is_none", default)]
     pub token_body_content_type: Option<String>,
-    /// How client credentials are sent when exchanging authorization codes and refreshing tokens.
+    /// How client credentials are sent when exchanging authorization codes and refreshing tokens. Use `none` for public OAuth clients with PKCE and no client secret.
     #[serde(skip_serializing_if = "Option::is_none", default)]
     pub authenticate_via: Option<CustomProviderDefinitionAuthenticateVia>,
 }

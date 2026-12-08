@@ -8,6 +8,6 @@ use serde::{Deserialize, Serialize};
 /// How sessions may be minted from this blueprint.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct AgentBlueprintInvocableAs {
-    /// Instance types that may be minted from this blueprint: `delegated` and/or `autonomous`.
+    /// Instance types that may be minted from this blueprint: any of `delegated`, `autonomous`, and `anonymous`.
     pub instance_types: Vec<AgentBlueprintInvocableAsInstanceTypes>,
 }

@@ -13,7 +13,7 @@ pub enum RadarStandaloneAssessRequestAuthMethod {
     SmsOtp,
     EmailOtp,
     Social,
-    SSO,
+    Sso,
     Other,
     /// Wire value not recognized by this SDK version. The original
     /// string is preserved verbatim. WorkOS may add new enum values
@@ -34,7 +34,7 @@ impl RadarStandaloneAssessRequestAuthMethod {
             Self::SmsOtp => "SMS_OTP",
             Self::EmailOtp => "Email_OTP",
             Self::Social => "Social",
-            Self::SSO => "SSO",
+            Self::Sso => "SSO",
             Self::Other => "Other",
             Self::Unknown(s) => s.as_str(),
         }
@@ -64,7 +64,7 @@ impl FromStr for RadarStandaloneAssessRequestAuthMethod {
             "SMS_OTP" => Self::SmsOtp,
             "Email_OTP" => Self::EmailOtp,
             "Social" => Self::Social,
-            "SSO" => Self::SSO,
+            "SSO" => Self::Sso,
             "Other" => Self::Other,
             other => Self::Unknown(other.to_string()),
         })
