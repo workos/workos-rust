@@ -32,6 +32,8 @@ use crate::transport::{HttpRequest, HttpResponse, HttpTransport, TransportError}
 use crate::{Client, RequestOptions};
 
 const CLIENT_ID: &str = "client_wif_test";
+/// The audience the SDK makes from `CLIENT_ID`.
+const AUDIENCE: &str = "urn:workos:client:client_wif_test";
 const ENVIRONMENT_ID: &str = "environment_wif_test";
 
 // ---------------------------------------------------------------------------
@@ -225,7 +227,7 @@ fn provider(
     calls: &Arc<AtomicUsize>,
 ) -> impl IdentityTokenProvider + 'static {
     let calls = calls.clone();
-    move || {
+    move |_: String| {
         calls.fetch_add(1, Ordering::SeqCst);
         async move { Ok::<_, ProviderError>(assertion.to_owned()) }
     }
@@ -858,7 +860,7 @@ async fn wif_14_exchange_retries_on_connection_failure_429_and_5xx() {
     let calls = Arc::new(AtomicUsize::new(0));
     let flaky = {
         let calls = calls.clone();
-        move || {
+        move |_: String| {
             let call = calls.fetch_add(1, Ordering::SeqCst);
             async move {
                 if call == 0 {
@@ -1005,7 +1007,7 @@ async fn wif_17_tokens_never_appear_in_errors() {
             "expires_in": 300,
         })))
     };
-    let secret_provider = || async { Ok::<_, ProviderError>(ASSERTION.to_owned()) };
+    let secret_provider = |_: String| async { Ok::<_, ProviderError>(ASSERTION.to_owned()) };
     let mut rendered = String::new();
 
     // An `invalid_grant` exchange.
@@ -1033,7 +1035,7 @@ async fn wif_17_tokens_never_appear_in_errors() {
     // A provider that raises.
     let endpoint = TokenEndpoint::start().await;
     let credentials_c = credentials(&endpoint)
-        .identity_token_provider(|| async { Err::<String, _>("the platform refused") })
+        .identity_token_provider(|_: String| async { Err::<String, _>("the platform refused") })
         .build()
         .unwrap();
     let error = list(&client(&api, &credentials_c)).await.unwrap_err();
@@ -1133,7 +1135,9 @@ async fn the_assertion_is_taken_out_of_the_server_text_before_it_is_cut() {
         )])
         .await;
         let credentials = credentials(&endpoint)
-            .identity_token_provider(|| async { Ok::<_, ProviderError>(ASSERTION.to_owned()) })
+            .identity_token_provider(|_: String| async {
+                Ok::<_, ProviderError>(ASSERTION.to_owned())
+            })
             .build()
             .unwrap();
         list(&client(&api, &credentials)).await.unwrap_err()
@@ -1199,7 +1203,7 @@ async fn each_attempt_takes_out_the_assertion_it_sent() {
     let calls = Arc::new(AtomicUsize::new(0));
     let new_assertion_each_time = {
         let calls = calls.clone();
-        move || {
+        move |_: String| {
             let n = calls.fetch_add(1, Ordering::SeqCst) + 1;
             async move { Ok::<_, ProviderError>(format!("SECRET-ASSERTION-{n}")) }
         }
@@ -1227,7 +1231,7 @@ async fn the_identity_token_is_trimmed_once_before_it_is_sent() {
     let api = Api::start().await;
     // A callback that keeps the line break of the file or the response body
     // it read the token from.
-    let padded = || async { Ok::<_, ProviderError>(format!(" \t{ASSERTION}\r\n")) };
+    let padded = |_: String| async { Ok::<_, ProviderError>(format!(" \t{ASSERTION}\r\n")) };
 
     // The form carries the token and nothing around it.
     let endpoint = TokenEndpoint::start().await;
@@ -1267,7 +1271,7 @@ async fn the_identity_token_is_trimmed_once_before_it_is_sent() {
     // Whitespace alone is still an empty token: nothing is sent.
     let endpoint = TokenEndpoint::start().await;
     let credentials_c = credentials(&endpoint)
-        .identity_token_provider(|| async { Ok::<_, ProviderError>(" \r\n".to_owned()) })
+        .identity_token_provider(|_: String| async { Ok::<_, ProviderError>(" \r\n".to_owned()) })
         .build()
         .unwrap();
     let error = wif_error(list(&client(&api, &credentials_c)).await);
@@ -1294,10 +1298,13 @@ async fn token_env_trims_the_whitespace_around_the_token() {
     }
 
     assert_eq!(std::env::var(PADDED).as_deref(), Ok(" \tassertion-env\r\n"));
-    assert_eq!(token_env(PADDED).token().await.unwrap(), "assertion-env");
+    assert_eq!(
+        token_env(PADDED).token(AUDIENCE).await.unwrap(),
+        "assertion-env"
+    );
     // A variable that holds only whitespace is empty. The error names the
     // variable.
-    let error = token_env(BLANK).token().await.unwrap_err();
+    let error = token_env(BLANK).token(AUDIENCE).await.unwrap_err();
     assert_eq!(
         error.to_string(),
         format!("the environment variable {BLANK} is unset or empty")
@@ -1337,10 +1344,11 @@ fn unavailable(retry_after: Option<&'static str>) -> Step {
 
 /// A transport that sends nothing. It plays `script`, then stalls. With no
 /// network in the test, a paused Tokio clock moves only when the exchange
-/// waits on a timer.
+/// waits on a timer. It keeps each request it was given.
 struct ScriptedTransport {
     script: Mutex<VecDeque<Step>>,
     calls: AtomicUsize,
+    requests: Mutex<Vec<HttpRequest>>,
 }
 
 impl ScriptedTransport {
@@ -1348,18 +1356,41 @@ impl ScriptedTransport {
         Arc::new(Self {
             script: Mutex::new(script.into()),
             calls: AtomicUsize::new(0),
+            requests: Mutex::default(),
         })
     }
 
     fn calls(&self) -> usize {
         self.calls.load(Ordering::SeqCst)
     }
+
+    /// The URL of each request, in order.
+    fn urls(&self) -> Vec<String> {
+        let requests = self.requests.lock().unwrap();
+        requests.iter().map(|request| request.url.clone()).collect()
+    }
+
+    /// The `assertion` form field of each request, in order.
+    fn assertions(&self) -> Vec<String> {
+        let requests = self.requests.lock().unwrap();
+        requests
+            .iter()
+            .map(|request| {
+                let body = request.body.as_deref().unwrap_or_default();
+                url::form_urlencoded::parse(body)
+                    .find(|(name, _)| name == "assertion")
+                    .map(|(_, value)| value.into_owned())
+                    .unwrap_or_default()
+            })
+            .collect()
+    }
 }
 
 #[async_trait]
 impl HttpTransport for ScriptedTransport {
-    async fn execute(&self, _request: HttpRequest) -> Result<HttpResponse, TransportError> {
+    async fn execute(&self, request: HttpRequest) -> Result<HttpResponse, TransportError> {
         self.calls.fetch_add(1, Ordering::SeqCst);
+        self.requests.lock().unwrap().push(request);
         let step = self.script.lock().unwrap().pop_front();
         match step {
             Some(Step::Answer(status, retry_after, body)) => {
@@ -1572,15 +1603,15 @@ async fn wif_20_credentials_win_over_the_environment_api_key() {
     assert!(!sent_env_key(&api.requests().await));
     assert!(!sent_env_key(&endpoint.requests().await));
 
-    // (b) No token URL: construction fails.
-    let error = WorkloadIdentityCredentials::builder()
+    // (b) No token URL: the credentials use the default one. The API key in
+    // the environment does not stop the construction.
+    let defaulted = WorkloadIdentityCredentials::builder()
         .client_id(CLIENT_ID)
         .environment_id(ENVIRONMENT_ID)
         .identity_token_provider(provider("assertion-1", &Arc::default()))
         .build()
-        .unwrap_err();
-    assert_eq!(error.code, "invalid_configuration");
-    assert_eq!(error.description, "token_url is required");
+        .unwrap();
+    assert_eq!(defaulted.inner.exchange.token_url, DEFAULT_TOKEN_URL);
 
     // (c) A failing exchange is an error, not a fallback to the key.
     let endpoint = TokenEndpoint::scripted(vec![oauth_error("invalid_client")]).await;
@@ -1664,7 +1695,8 @@ async fn wif_22_env_and_callback_providers_and_no_environment_defaults() {
         )
         .await;
 
-        // (d) and (e) fail at construction, so they send nothing.
+        // (d) fails at construction and (e) is only built, so they send
+        // nothing.
         let forms = endpoint.forms().await;
         let field = |run: usize, name: &str| forms[run].get(name).cloned();
         assert_eq!(forms.len(), 3);
@@ -1690,7 +1722,7 @@ async fn wif_22_env_and_callback_providers_and_no_environment_defaults() {
     );
     assert_eq!(std::env::var(UNREAD_SCOPE_ENV).as_deref(), Ok("scope_env"));
 
-    let callback = || async { Ok::<_, ProviderError>("assertion-cb".to_owned()) };
+    let callback = |_: String| async { Ok::<_, ProviderError>("assertion-cb".to_owned()) };
     let client = |credentials: WorkloadIdentityCredentials| {
         Client::builder()
             .base_url(std::env::var(API_URL).unwrap())
@@ -1735,15 +1767,14 @@ async fn wif_22_env_and_callback_providers_and_no_environment_defaults() {
         .unwrap_err();
     assert_eq!(error.code, "invalid_configuration");
     assert_eq!(error.description, "client_id is required");
-    // (e) No token URL passed: construction fails, although the variable the
-    // SDK does not read is set.
-    let error = WorkloadIdentityCredentials::builder()
+    // (e) No token URL passed: the credentials use the default one, not the
+    // URL in the variable the SDK does not read.
+    let defaulted = WorkloadIdentityCredentials::builder()
         .client_id(CLIENT_ID)
         .identity_token_provider(callback)
         .build()
-        .unwrap_err();
-    assert_eq!(error.code, "invalid_configuration");
-    assert_eq!(error.description, "token_url is required");
+        .unwrap();
+    assert_eq!(defaulted.inner.exchange.token_url, DEFAULT_TOKEN_URL);
 
     // An unset variable is a provider failure.
     let unset = explicit()
@@ -1870,7 +1901,7 @@ async fn a_panicking_provider_does_not_block_the_next_exchange() {
     let calls = Arc::new(AtomicUsize::new(0));
     let panics_once = {
         let calls = calls.clone();
-        move || {
+        move |_: String| {
             let call = calls.fetch_add(1, Ordering::SeqCst);
             async move {
                 assert!(call > 0, "a bug in the provider");
@@ -1967,7 +1998,7 @@ async fn an_unusable_expires_in_is_treated_as_300_seconds() {
 
 #[test]
 fn missing_settings_are_errors_at_construction() {
-    let provider = || async { Ok::<_, ProviderError>("assertion-1".to_owned()) };
+    let provider = |_: String| async { Ok::<_, ProviderError>("assertion-1".to_owned()) };
     let complete = || {
         WorkloadIdentityCredentials::builder()
             .client_id(CLIENT_ID)
@@ -1977,9 +2008,8 @@ fn missing_settings_are_errors_at_construction() {
     };
     assert!(complete().build().is_ok());
 
-    let cases: [(WorkloadIdentityCredentialsBuilder, &str); 5] = [
+    let cases: [(WorkloadIdentityCredentialsBuilder, &str); 4] = [
         (complete().client_id(""), "client_id is required"),
-        (complete().token_url(""), "token_url is required"),
         (
             complete().token_url("auth.example.test/oauth2/token"),
             "token_url must be an absolute https URL",
@@ -2004,6 +2034,124 @@ fn missing_settings_are_errors_at_construction() {
     }
 }
 
+#[tokio::test]
+async fn the_token_url_defaults_to_the_signin_endpoint() {
+    let unset = WorkloadIdentityCredentials::builder();
+    // An empty string counts as not set.
+    let empty = WorkloadIdentityCredentials::builder().token_url("");
+
+    for builder in [unset, empty] {
+        let transport = ScriptedTransport::new(vec![token_response()]);
+        let credentials = builder
+            .client_id(CLIENT_ID)
+            .identity_token_provider(provider("assertion-1", &Arc::default()))
+            .transport(transport.clone())
+            .build()
+            .unwrap();
+
+        credentials.resolve().await.unwrap();
+
+        assert_eq!(transport.urls(), ["https://signin.workos.com/oauth2/token"]);
+    }
+}
+
+#[tokio::test]
+async fn a_token_url_that_is_set_replaces_the_default() {
+    let transport = ScriptedTransport::new(vec![token_response()]);
+    let credentials = WorkloadIdentityCredentials::builder()
+        .client_id(CLIENT_ID)
+        .token_url("https://auth.example.test/oauth2/token")
+        .identity_token_provider(provider("assertion-1", &Arc::default()))
+        .transport(transport.clone())
+        .build()
+        .unwrap();
+
+    credentials.resolve().await.unwrap();
+
+    assert_eq!(transport.urls(), ["https://auth.example.test/oauth2/token"]);
+}
+
+#[tokio::test]
+async fn a_callback_gets_the_audience_of_the_client_on_every_attempt() {
+    let seen = Arc::new(Mutex::new(Vec::new()));
+    let recording = {
+        let seen = seen.clone();
+        move |audience: String| {
+            seen.lock().unwrap().push(audience);
+            async { Ok::<_, ProviderError>("assertion-1".to_owned()) }
+        }
+    };
+    // The first attempt gets a 503, so the exchange calls the provider again.
+    let transport = ScriptedTransport::new(vec![unavailable(None), token_response()]);
+    let credentials = WorkloadIdentityCredentials::builder()
+        .client_id("client_01ABC")
+        .identity_token_provider(recording)
+        .transport(transport.clone())
+        .sleeper(|_| async {}.boxed())
+        .build()
+        .unwrap();
+
+    credentials.resolve().await.unwrap();
+
+    // The audience comes from the client ID. No setting names it.
+    assert_eq!(
+        *seen.lock().unwrap(),
+        [
+            "urn:workos:client:client_01ABC",
+            "urn:workos:client:client_01ABC"
+        ]
+    );
+}
+
+/// A provider written as a type, as the platform crates write theirs. Its
+/// token names the audience it was asked for.
+struct TokenForAudience;
+
+#[async_trait]
+impl IdentityTokenProvider for TokenForAudience {
+    async fn token(&self, audience: &str) -> Result<String, ProviderError> {
+        Ok(format!("jwt-for-{audience}"))
+    }
+}
+
+#[tokio::test]
+async fn a_provider_type_gets_the_audience_of_the_client() {
+    let transport = ScriptedTransport::new(vec![token_response()]);
+    let credentials = WorkloadIdentityCredentials::builder()
+        .client_id(CLIENT_ID)
+        .identity_token_provider(TokenForAudience)
+        .transport(transport.clone())
+        .build()
+        .unwrap();
+
+    credentials.resolve().await.unwrap();
+
+    assert_eq!(
+        transport.assertions(),
+        ["jwt-for-urn:workos:client:client_wif_test"]
+    );
+    // `Debug` shows the audience, for a caller who must find why a token was
+    // refused.
+    assert!(
+        format!("{credentials:?}").contains(r#"audience: "urn:workos:client:client_wif_test""#)
+    );
+}
+
+#[tokio::test]
+async fn token_file_does_not_use_the_audience() {
+    let file = std::env::temp_dir().join(format!("workos-wif-audience-{}", std::process::id()));
+    std::fs::write(&file, "assertion-file\n").unwrap();
+
+    // The token is the one in the file, whatever the audience.
+    for audience in [AUDIENCE, "another-audience", ""] {
+        assert_eq!(
+            token_file(&file).token(audience).await.unwrap(),
+            "assertion-file"
+        );
+    }
+    std::fs::remove_file(&file).unwrap();
+}
+
 /// Credentials that are complete apart from the token URL, built the way an
 /// application builds them: without the tests' own `allow_http_token_url`.
 fn with_token_url(token_url: &str) -> Result<WorkloadIdentityCredentials, WorkloadIdentityError> {
@@ -2011,7 +2159,9 @@ fn with_token_url(token_url: &str) -> Result<WorkloadIdentityCredentials, Worklo
         .client_id(CLIENT_ID)
         .token_url(token_url)
         .environment_id(ENVIRONMENT_ID)
-        .identity_token_provider(|| async { Ok::<_, ProviderError>("assertion-1".to_owned()) })
+        .identity_token_provider(|_: String| async {
+            Ok::<_, ProviderError>("assertion-1".to_owned())
+        })
         .build()
 }
 
@@ -2156,7 +2306,9 @@ fn a_token_url_with_a_user_name_or_a_password_is_refused() {
         .client_id(CLIENT_ID)
         .token_url("http://user:secret@127.0.0.1:8080/oauth2/token")
         .allow_http_token_url()
-        .identity_token_provider(|| async { Ok::<_, ProviderError>("assertion-1".to_owned()) })
+        .identity_token_provider(|_: String| async {
+            Ok::<_, ProviderError>("assertion-1".to_owned())
+        })
         .build()
         .unwrap_err();
     assert_eq!(error.description, DESCRIPTION);
@@ -2181,7 +2333,9 @@ fn the_test_only_switch_lets_through_http_and_nothing_else() {
             .client_id(CLIENT_ID)
             .token_url(token_url)
             .allow_http_token_url()
-            .identity_token_provider(|| async { Ok::<_, ProviderError>("assertion-1".to_owned()) })
+            .identity_token_provider(|_: String| async {
+                Ok::<_, ProviderError>("assertion-1".to_owned())
+            })
             .build()
     };
 
@@ -2203,7 +2357,7 @@ fn the_test_only_switch_lets_through_http_and_nothing_else() {
 
 #[test]
 fn an_environment_id_that_is_left_out_or_empty_is_not_set() {
-    let provider = || async { Ok::<_, ProviderError>("assertion-1".to_owned()) };
+    let provider = |_: String| async { Ok::<_, ProviderError>("assertion-1".to_owned()) };
     let without_environment = || {
         WorkloadIdentityCredentials::builder()
             .client_id(CLIENT_ID)

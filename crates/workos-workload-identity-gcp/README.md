@@ -12,15 +12,14 @@ use workos_workload_identity_gcp::gcp_metadata;
 
 let credentials = WorkloadIdentityCredentials::builder()
     .client_id("client_01...")
-    .token_url("https://<your token endpoint>/oauth2/token")
     .environment_id("environment_01...")
-    .identity_token_provider(gcp_metadata("urn:workos:client:client_01..."))
+    .identity_token_provider(gcp_metadata())
     .build()?;
 
 let client = Client::builder().credentials(credentials).try_build()?;
 ```
 
-The argument is the audience the identity token is requested with. Pass the audience of the client, `urn:workos:client:<client_id>`, which WorkOS sets from the client ID. WorkOS refuses a token for any other audience, and that includes `https://api.workos.com`.
+The provider takes no audience. The SDK makes the audience of the client, `urn:workos:client:<client_id>`, from the client ID and passes it to the provider. The provider requests the identity token for that audience.
 
 The token comes from the GCP metadata server, so this works on Compute Engine, GKE, Cloud Run, Cloud Functions and App Engine.
 

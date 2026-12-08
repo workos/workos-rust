@@ -36,6 +36,9 @@ pub(crate) type Sleeper = Arc<dyn Fn(Duration) -> BoxFuture<'static, ()> + Send 
 /// Everything one exchange needs. Immutable once the credentials are built.
 pub(crate) struct ExchangeConfig {
     pub(crate) client_id: String,
+    /// The audience of the client, made from the client ID. Every provider
+    /// call gets it.
+    pub(crate) audience: String,
     pub(crate) token_url: String,
     pub(crate) resource: String,
     pub(crate) scope: Option<String>,
@@ -54,7 +57,8 @@ pub(crate) struct ExchangedToken {
 }
 
 /// Run the exchange, retrying up to the SDK's default retry count. The
-/// provider is called again and the form rebuilt on every attempt.
+/// provider is called again, with the audience of the client, and the form
+/// rebuilt on every attempt.
 ///
 /// `deadline` is when the caller stops the exchange. The exchange starts no
 /// wait that cannot end before the deadline.
@@ -84,7 +88,7 @@ pub(crate) async fn exchange(
             }
         }
 
-        let provided = match config.provider.token().await {
+        let provided = match config.provider.token(&config.audience).await {
             Ok(token) => token,
             Err(e) => {
                 last_failure = Some(WorkloadIdentityError::provider_failed(e));

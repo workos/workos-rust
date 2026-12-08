@@ -11,9 +11,8 @@
 //! # async fn build() -> Result<(), Box<dyn std::error::Error>> {
 //! let credentials = WorkloadIdentityCredentials::builder()
 //!     .client_id("client_123")
-//!     .token_url("https://auth.example.com/oauth2/token")
 //!     .environment_id("environment_123")
-//!     .identity_token_provider(aws_sts("urn:workos:client:client_123", Some("us-east-1")).await?)
+//!     .identity_token_provider(aws_sts(Some("us-east-1")).await?)
 //!     .build()?;
 //!
 //! let client = Client::builder().credentials(credentials).try_build()?;
@@ -46,10 +45,10 @@ const TIMEOUT: Duration = Duration::from_secs(10);
 
 /// An identity token provider for workloads running on AWS.
 ///
-/// `audience` is the `aud` claim the token is requested with. Pass the
-/// audience of the client, `urn:workos:client:<client_id>`, which WorkOS sets
-/// from the client ID. WorkOS refuses a token for any other audience, and
-/// that includes `https://api.workos.com`.
+/// The provider takes no audience. The SDK makes the audience of the client,
+/// `urn:workos:client:<client_id>`, from the client ID of the credentials and
+/// passes it on every call. The provider requests the token with that `aud`
+/// claim.
 ///
 /// `region` selects the regional STS endpoint. Pass `None` to use the region
 /// the AWS SDK resolves from the environment, the shared config file or
@@ -62,17 +61,14 @@ const TIMEOUT: Duration = Duration::from_secs(10);
 /// a 10-second limit on the whole request. The provider keeps no cache and
 /// does not retry; the WorkOS SDK retries a failed call as part of the token
 /// exchange.
-pub async fn aws_sts(audience: impl Into<String>, region: Option<&str>) -> Result<AwsSts, Error> {
+pub async fn aws_sts(region: Option<&str>) -> Result<AwsSts, Error> {
     let mut loader = aws_config::defaults(BehaviorVersion::latest());
     if let Some(region) = region.filter(|region| !region.is_empty()) {
         loader = loader.region(Region::new(region.to_owned()));
     }
     let config = loader.load().await;
     let sts = aws_sdk_sts::Client::from_conf(sts_config(&config)?);
-    Ok(AwsSts {
-        audience: audience.into(),
-        sts: Arc::new(sts),
-    })
+    Ok(AwsSts { sts: Arc::new(sts) })
 }
 
 /// The STS client configuration: the shared AWS configuration, once it is
@@ -157,15 +153,14 @@ impl Sts for aws_sdk_sts::Client {
 
 /// The provider [`aws_sts`] returns.
 pub struct AwsSts {
-    audience: String,
     sts: Arc<dyn Sts>,
 }
 
 impl AwsSts {
-    async fn fetch(&self) -> Result<String, Error> {
+    async fn fetch(&self, audience: &str) -> Result<String, Error> {
         match self
             .sts
-            .web_identity_token(&self.audience, SIGNING_ALGORITHM)
+            .web_identity_token(audience, SIGNING_ALGORITHM)
             .await
         {
             Ok(Some(token)) if !token.is_empty() => Ok(token),
@@ -181,16 +176,14 @@ impl AwsSts {
 
 #[async_trait]
 impl IdentityTokenProvider for AwsSts {
-    async fn token(&self) -> Result<String, ProviderError> {
-        Ok(self.fetch().await?)
+    async fn token(&self, audience: &str) -> Result<String, ProviderError> {
+        Ok(self.fetch(audience).await?)
     }
 }
 
 impl fmt::Debug for AwsSts {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.debug_struct("AwsSts")
-            .field("audience", &self.audience)
-            .finish_non_exhaustive()
+        f.debug_struct("AwsSts").finish_non_exhaustive()
     }
 }
 
@@ -265,10 +258,7 @@ mod tests {
     }
 
     fn provider(stub: &Arc<StubSts>) -> AwsSts {
-        AwsSts {
-            audience: AUDIENCE.to_owned(),
-            sts: stub.clone(),
-        }
+        AwsSts { sts: stub.clone() }
     }
 
     fn sdk_config(region: Option<&'static str>) -> SdkConfig {
@@ -283,7 +273,7 @@ mod tests {
     async fn wif_aws_01_requests_rs256_token_from_a_regional_endpoint() {
         let stub = StubSts::new(|| Ok(Some("aws-jwt".to_owned())));
 
-        let token = provider(&stub).token().await.unwrap();
+        let token = provider(&stub).token(AUDIENCE).await.unwrap();
 
         assert_eq!(token, "aws-jwt");
         assert_eq!(
@@ -323,7 +313,7 @@ mod tests {
             })
         });
 
-        let error = provider(&stub).token().await.unwrap_err();
+        let error = provider(&stub).token(AUDIENCE).await.unwrap_err();
 
         let message = error.to_string();
         assert!(
@@ -361,7 +351,6 @@ mod tests {
     fn provider_calling(endpoint: &str) -> AwsSts {
         let config = sts_config(&sdk_config_for(endpoint)).unwrap();
         AwsSts {
-            audience: AUDIENCE.to_owned(),
             sts: Arc::new(aws_sdk_sts::Client::from_conf(config)),
         }
     }
@@ -387,7 +376,10 @@ mod tests {
                 .mount(&sts)
                 .await;
 
-            let error = provider_calling(&sts.uri()).token().await.unwrap_err();
+            let error = provider_calling(&sts.uri())
+                .token(AUDIENCE)
+                .await
+                .unwrap_err();
 
             assert!(
                 error
@@ -426,7 +418,7 @@ mod tests {
     async fn an_empty_token_is_an_error() {
         for answer in [|| Ok(None), || Ok(Some(String::new()))] as [fn() -> _; 2] {
             let stub = StubSts::new(answer);
-            let error = provider(&stub).token().await.unwrap_err();
+            let error = provider(&stub).token(AUDIENCE).await.unwrap_err();
             assert!(error.to_string().contains("sts:GetWebIdentityToken"));
         }
     }

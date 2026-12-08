@@ -12,9 +12,8 @@
 //! # fn build() -> Result<(), workos::Error> {
 //! let credentials = WorkloadIdentityCredentials::builder()
 //!     .client_id("client_123")
-//!     .token_url("https://auth.example.com/oauth2/token")
 //!     .environment_id("environment_123")
-//!     .identity_token_provider(github_actions("urn:workos:client:client_123"))
+//!     .identity_token_provider(github_actions())
 //!     .build()?;
 //!
 //! let client = Client::builder().credentials(credentials).try_build()?;
@@ -45,18 +44,17 @@ type EnvLookup = Arc<dyn Fn(&str) -> Option<String> + Send + Sync>;
 
 /// An identity token provider for jobs running in GitHub Actions.
 ///
-/// `audience` is the `aud` claim the token is requested with. Pass the
-/// audience of the client, `urn:workos:client:<client_id>`, which WorkOS sets
-/// from the client ID. WorkOS refuses a token for any other audience, and
-/// that includes `https://api.workos.com`.
+/// The provider takes no audience. The SDK makes the audience of the client,
+/// `urn:workos:client:<client_id>`, from the client ID of the credentials and
+/// passes it on every call. The provider requests the token with that `aud`
+/// claim.
 ///
 /// The provider reads `ACTIONS_ID_TOKEN_REQUEST_URL` and
 /// `ACTIONS_ID_TOKEN_REQUEST_TOKEN` on every call and makes one GET with a
 /// 10-second timeout. It follows no redirects, keeps no cache and does not
 /// retry; the SDK retries a failed call as part of the token exchange.
-pub fn github_actions(audience: impl Into<String>) -> GithubActions {
+pub fn github_actions() -> GithubActions {
     GithubActions {
-        audience: audience.into(),
         env: Arc::new(|name| std::env::var(name).ok()),
         http: OnceLock::new(),
     }
@@ -64,7 +62,6 @@ pub fn github_actions(audience: impl Into<String>) -> GithubActions {
 
 /// The provider [`github_actions`] returns.
 pub struct GithubActions {
-    audience: String,
     env: EnvLookup,
     http: OnceLock<reqwest::Client>,
 }
@@ -82,7 +79,7 @@ impl GithubActions {
         Ok(self.http.get_or_init(|| client))
     }
 
-    async fn fetch(&self) -> Result<String, Error> {
+    async fn fetch(&self, audience: &str) -> Result<String, Error> {
         let variable = |name: &str| (self.env)(name).filter(|value| !value.is_empty());
         let (Some(url), Some(request_token)) =
             (variable(REQUEST_URL_ENV), variable(REQUEST_TOKEN_ENV))
@@ -92,7 +89,7 @@ impl GithubActions {
 
         let response = self
             .http()?
-            .get(with_audience(&url, &self.audience))
+            .get(with_audience(&url, audience))
             .bearer_auth(request_token)
             .header(reqwest::header::ACCEPT, "application/json")
             .send()
@@ -129,16 +126,14 @@ impl GithubActions {
 
 #[async_trait]
 impl IdentityTokenProvider for GithubActions {
-    async fn token(&self) -> Result<String, ProviderError> {
-        Ok(self.fetch().await?)
+    async fn token(&self, audience: &str) -> Result<String, ProviderError> {
+        Ok(self.fetch(audience).await?)
     }
 }
 
 impl fmt::Debug for GithubActions {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.debug_struct("GithubActions")
-            .field("audience", &self.audience)
-            .finish_non_exhaustive()
+        f.debug_struct("GithubActions").finish_non_exhaustive()
     }
 }
 
@@ -229,7 +224,7 @@ mod tests {
             .collect();
         GithubActions {
             env: Arc::new(move |name| env.get(name).cloned()),
-            ..github_actions(AUDIENCE)
+            ..github_actions()
         }
     }
 
@@ -255,7 +250,7 @@ mod tests {
             (REQUEST_TOKEN_ENV, "gha-request-token"),
         ]);
 
-        let token = provider.token().await.unwrap();
+        let token = provider.token(AUDIENCE).await.unwrap();
 
         assert_eq!(token, "gha-jwt");
         let requests = server.received_requests().await.unwrap();
@@ -281,7 +276,7 @@ mod tests {
         let empty_token = provider(&[(REQUEST_URL_ENV, &url), (REQUEST_TOKEN_ENV, "")]);
 
         for provider in [without_url, without_token, empty_token] {
-            let error = provider.token().await.unwrap_err();
+            let error = provider.token(AUDIENCE).await.unwrap_err();
             assert!(
                 error.to_string().contains("permissions: id-token: write"),
                 "unexpected message: {error}"
@@ -298,7 +293,7 @@ mod tests {
             (REQUEST_TOKEN_ENV, "gha-request-token"),
         ]);
 
-        let error = provider.token().await.unwrap_err();
+        let error = provider.token(AUDIENCE).await.unwrap_err();
 
         assert!(
             error.to_string().contains("404"),
@@ -317,7 +312,7 @@ mod tests {
             (REQUEST_TOKEN_ENV, "gha-request-token"),
         ]);
 
-        let error = provider.token().await.unwrap_err();
+        let error = provider.token(AUDIENCE).await.unwrap_err();
 
         assert!(!format!("{error} {error:?}").contains("SECRET-BODY"));
     }
@@ -338,7 +333,7 @@ mod tests {
             (REQUEST_TOKEN_ENV, "gha-request-token"),
         ]);
 
-        assert!(provider.token().await.is_err());
+        assert!(provider.token(AUDIENCE).await.is_err());
         assert!(elsewhere.received_requests().await.unwrap().is_empty());
     }
 

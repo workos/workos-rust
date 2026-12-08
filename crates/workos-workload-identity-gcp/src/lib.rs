@@ -12,9 +12,8 @@
 //! # fn build() -> Result<(), workos::Error> {
 //! let credentials = WorkloadIdentityCredentials::builder()
 //!     .client_id("client_123")
-//!     .token_url("https://auth.example.com/oauth2/token")
 //!     .environment_id("environment_123")
-//!     .identity_token_provider(gcp_metadata("urn:workos:client:client_123"))
+//!     .identity_token_provider(gcp_metadata())
 //!     .build()?;
 //!
 //! let client = Client::builder().credentials(credentials).try_build()?;
@@ -39,19 +38,18 @@ const TIMEOUT: Duration = Duration::from_secs(10);
 
 /// An identity token provider for workloads running on GCP.
 ///
-/// `audience` is the `aud` claim the token is requested with. Pass the
-/// audience of the client, `urn:workos:client:<client_id>`, which WorkOS sets
-/// from the client ID. WorkOS refuses a token for any other audience, and
-/// that includes `https://api.workos.com`.
+/// The provider takes no audience. The SDK makes the audience of the client,
+/// `urn:workos:client:<client_id>`, from the client ID of the credentials and
+/// passes it on every call. The provider requests the token with that `aud`
+/// claim.
 ///
 /// The provider makes one GET to the metadata server with a 10-second
 /// timeout. It follows no redirects, keeps no cache and does not retry; the
 /// SDK retries a failed call as part of the token exchange.
 ///
 /// The request never goes through a proxy, even when `HTTP_PROXY` is set.
-pub fn gcp_metadata(audience: impl Into<String>) -> GcpMetadata {
+pub fn gcp_metadata() -> GcpMetadata {
     GcpMetadata {
-        audience: audience.into(),
         base_url: METADATA_BASE_URL.to_string(),
         http: OnceLock::new(),
     }
@@ -59,7 +57,6 @@ pub fn gcp_metadata(audience: impl Into<String>) -> GcpMetadata {
 
 /// The provider [`gcp_metadata`] returns.
 pub struct GcpMetadata {
-    audience: String,
     base_url: String,
     http: OnceLock<reqwest::Client>,
 }
@@ -82,11 +79,11 @@ impl GcpMetadata {
         Ok(self.http.get_or_init(|| client))
     }
 
-    async fn fetch(&self) -> Result<String, Error> {
+    async fn fetch(&self, audience: &str) -> Result<String, Error> {
         let url = format!(
             "{}{IDENTITY_PATH}?audience={}&format=full",
             self.base_url,
-            percent_encode(&self.audience)
+            percent_encode(audience)
         );
         let response = self
             .http()?
@@ -127,16 +124,14 @@ impl GcpMetadata {
 
 #[async_trait]
 impl IdentityTokenProvider for GcpMetadata {
-    async fn token(&self) -> Result<String, ProviderError> {
-        Ok(self.fetch().await?)
+    async fn token(&self, audience: &str) -> Result<String, ProviderError> {
+        Ok(self.fetch(audience).await?)
     }
 }
 
 impl fmt::Debug for GcpMetadata {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.debug_struct("GcpMetadata")
-            .field("audience", &self.audience)
-            .finish_non_exhaustive()
+        f.debug_struct("GcpMetadata").finish_non_exhaustive()
     }
 }
 
@@ -211,7 +206,7 @@ mod tests {
     fn provider(server: &MockServer) -> GcpMetadata {
         GcpMetadata {
             base_url: server.uri(),
-            ..gcp_metadata(AUDIENCE)
+            ..gcp_metadata()
         }
     }
 
@@ -227,17 +222,14 @@ mod tests {
 
     #[test]
     fn the_factory_targets_the_real_metadata_server() {
-        assert_eq!(
-            gcp_metadata(AUDIENCE).base_url,
-            "http://metadata.google.internal"
-        );
+        assert_eq!(gcp_metadata().base_url, "http://metadata.google.internal");
     }
 
     #[tokio::test]
     async fn wif_gcp_01_requests_identity_with_audience_format_and_flavor() {
         let server = metadata_server(ResponseTemplate::new(200).set_body_string("gcp-jwt\n")).await;
 
-        let token = provider(&server).token().await.unwrap();
+        let token = provider(&server).token(AUDIENCE).await.unwrap();
 
         assert_eq!(token, "gcp-jwt");
         let requests = server.received_requests().await.unwrap();
@@ -260,14 +252,14 @@ mod tests {
     #[tokio::test]
     async fn wif_gcp_02_rejects_non_200_empty_body_and_redirect() {
         let not_found = metadata_server(ResponseTemplate::new(404)).await;
-        let error = provider(&not_found).token().await.unwrap_err();
+        let error = provider(&not_found).token(AUDIENCE).await.unwrap_err();
         assert!(
             error.to_string().contains("404"),
             "unexpected message: {error}"
         );
 
         let empty = metadata_server(ResponseTemplate::new(200).set_body_string(" \n")).await;
-        assert!(provider(&empty).token().await.is_err());
+        assert!(provider(&empty).token(AUDIENCE).await.is_err());
 
         let elsewhere =
             metadata_server(ResponseTemplate::new(200).set_body_string("other-jwt")).await;
@@ -276,7 +268,7 @@ mod tests {
             ResponseTemplate::new(302).insert_header("location", location.as_str()),
         )
         .await;
-        assert!(provider(&redirect).token().await.is_err());
+        assert!(provider(&redirect).token(AUDIENCE).await.is_err());
         assert_eq!(redirect.received_requests().await.unwrap().len(), 1);
         assert!(elsewhere.received_requests().await.unwrap().is_empty());
     }
@@ -324,9 +316,9 @@ mod tests {
         };
         let provider = GcpMetadata {
             base_url,
-            ..gcp_metadata(AUDIENCE)
+            ..gcp_metadata()
         };
 
-        assert_eq!(provider.token().await.unwrap(), "gcp-jwt");
+        assert_eq!(provider.token(AUDIENCE).await.unwrap(), "gcp-jwt");
     }
 }

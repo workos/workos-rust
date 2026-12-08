@@ -8,13 +8,17 @@
 //! short-lived WorkOS access token, caches the access token, and refreshes it
 //! shortly before it expires.
 //!
+//! The client ID is the one required setting besides the provider. The SDK
+//! makes the audience of the identity token from it,
+//! `urn:workos:client:<client_id>`, and passes that audience to the provider.
+//! The token endpoint defaults to [`DEFAULT_TOKEN_URL`].
+//!
 //! ```no_run
 //! use workos::{Client, WorkloadIdentityCredentials, token_file};
 //!
 //! # fn build() -> Result<(), workos::Error> {
 //! let credentials = WorkloadIdentityCredentials::builder()
 //!     .client_id("client_123")
-//!     .token_url("https://auth.example.com/oauth2/token")
 //!     .environment_id("environment_123")
 //!     .identity_token_provider(token_file("/run/workos/identity-token"))
 //!     .build()?;
@@ -67,10 +71,17 @@ use exchange::{DEFAULT_LIFETIME, ExchangeConfig, Sleeper};
 /// when an environment ID is set, and left out otherwise.
 pub const ENVIRONMENT_ID_HEADER: &str = "x-url-environment-id";
 
+/// Default for the token exchange endpoint. It serves every environment.
+pub const DEFAULT_TOKEN_URL: &str = "https://signin.workos.com/oauth2/token";
+
 /// Default for the `resource` form field of the exchange. It names the API
 /// the access token is for. It is not the audience of the identity token,
 /// which is `urn:workos:client:<client_id>`.
 pub const DEFAULT_RESOURCE: &str = "https://api.workos.com";
+
+/// What comes before the client ID in the audience of a client. WorkOS sets
+/// the audience of a client from its client ID and accepts no other one.
+const AUDIENCE_PREFIX: &str = "urn:workos:client:";
 
 /// A token is refreshed once less than this much of its life remains...
 const REFRESH_THRESHOLD: Duration = Duration::from_secs(60);
@@ -327,6 +338,7 @@ impl fmt::Debug for WorkloadIdentityCredentials {
         let config = &self.inner.exchange;
         f.debug_struct("WorkloadIdentityCredentials")
             .field("client_id", &config.client_id)
+            .field("audience", &config.audience)
             .field("token_url", &config.token_url)
             .field("environment_id", &self.inner.environment_id)
             .field("resource", &config.resource)
@@ -360,13 +372,18 @@ pub struct WorkloadIdentityCredentialsBuilder {
 impl WorkloadIdentityCredentialsBuilder {
     /// The M2M application's client ID. Required, and set only here: no
     /// environment variable supplies it.
+    ///
+    /// The SDK also makes the audience of the identity token from it:
+    /// `urn:workos:client:<client_id>`. WorkOS accepts no other audience for
+    /// the client, so there is no setting for the audience.
     pub fn client_id(mut self, client_id: impl Into<String>) -> Self {
         self.client_id = Some(client_id.into());
         self
     }
 
-    /// The token exchange endpoint. Required, and set only here: there is no
-    /// built-in default and no environment variable supplies it.
+    /// The token exchange endpoint. Defaults to [`DEFAULT_TOKEN_URL`], which
+    /// serves every environment. Set only here: no environment variable
+    /// supplies it. An empty string counts as not set.
     ///
     /// It must be an absolute `https` URL with a host, because the request
     /// carries the workload's identity token and the response carries the
@@ -413,6 +430,10 @@ impl WorkloadIdentityCredentialsBuilder {
     ///
     /// Takes [`token_file`], [`token_env`], a provider from one of the
     /// platform crates, or a closure returning a future.
+    ///
+    /// The SDK calls the provider with the audience of the client,
+    /// `urn:workos:client:<client_id>`. The platform providers request the
+    /// identity token for that audience.
     pub fn identity_token_provider(
         mut self,
         provider: impl IdentityTokenProvider + 'static,
@@ -467,10 +488,11 @@ impl WorkloadIdentityCredentialsBuilder {
             .client_id
             .filter(|client_id| !client_id.is_empty())
             .ok_or_else(|| WorkloadIdentityError::invalid_configuration("client_id is required"))?;
+        // A token URL that is not set, or is empty, is the default one.
         let token_url = self
             .token_url
             .filter(|token_url| !token_url.is_empty())
-            .ok_or_else(|| WorkloadIdentityError::invalid_configuration("token_url is required"))?;
+            .unwrap_or_else(|| DEFAULT_TOKEN_URL.to_string());
         let environment_id = self
             .environment_id
             .filter(|environment_id| !environment_id.is_empty());
@@ -523,6 +545,7 @@ impl WorkloadIdentityCredentialsBuilder {
             inner: Arc::new(Inner {
                 environment_id,
                 exchange: ExchangeConfig {
+                    audience: format!("{AUDIENCE_PREFIX}{client_id}"),
                     client_id,
                     token_url,
                     resource,
