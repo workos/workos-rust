@@ -93,20 +93,20 @@ let credentials = WorkloadIdentityCredentials::builder()
     .client_id("client_01...")                        // the M2M application
     .token_url("https://<your token endpoint>/oauth2/token")
     .environment_id("environment_01...")              // optional; see below
-    .identity_token_provider(github_actions("https://api.workos.com"))
+    .identity_token_provider(github_actions("urn:workos:client:client_01..."))
     .build()?;
 
 let client = Client::builder().credentials(credentials).try_build()?;
 ```
 
-The argument to each provider is the audience the identity token is requested with. It must match the audience of the trust rule configured in WorkOS.
+The argument to each provider is the audience the identity token is requested with. Pass the audience of the client, `urn:workos:client:<client_id>`, which WorkOS sets from the client ID. WorkOS refuses a token for any other audience, and that includes `https://api.workos.com`. That URL is the default `resource` of the exchange, which names the API the access token is for.
 
 **GitHub Actions.** The workflow or job needs `permissions: id-token: write`.
 
 ```rust
 use workos_workload_identity_github_actions::github_actions;
 
-let provider = github_actions("https://api.workos.com");
+let provider = github_actions("urn:workos:client:client_01...");
 ```
 
 **GCP.** Uses the metadata server, so it works on Compute Engine, GKE, Cloud Run, Cloud Functions and App Engine.
@@ -114,7 +114,7 @@ let provider = github_actions("https://api.workos.com");
 ```rust
 use workos_workload_identity_gcp::gcp_metadata;
 
-let provider = gcp_metadata("https://api.workos.com");
+let provider = gcp_metadata("urn:workos:client:client_01...");
 ```
 
 **AWS.** Calls `sts:GetWebIdentityToken` with the AWS SDK's default credential chain. Pass a region, or `None` to use the one the AWS SDK resolves; the call needs a regional STS endpoint.
@@ -122,7 +122,7 @@ let provider = gcp_metadata("https://api.workos.com");
 ```rust
 use workos_workload_identity_aws::aws_sts;
 
-let provider = aws_sts("https://api.workos.com", Some("us-east-1")).await?;
+let provider = aws_sts("urn:workos:client:client_01...", Some("us-east-1")).await?;
 ```
 
 **Anything else.** `token_file` and `token_env` ship with `workos` and read the token again on every exchange. A closure works too:
@@ -162,7 +162,7 @@ The settings are builder methods. The credentials read no environment variable: 
 | `.resource(_)`                 | no       | `https://api.workos.com`       |
 | `.identity_token_provider(_)`  | yes      | none                           |
 
-The token URL must be an absolute `https` URL. The exchange request carries the workload's identity token and the response carries the access token, so `build()` refuses any other URL with `invalid_configuration`. That includes `http://localhost` and loopback addresses, and no setting turns the rule off.
+The token URL must be an absolute `https` URL. The exchange request carries the workload's identity token and the response carries the access token, so `build()` refuses any other URL with `invalid_configuration`. That includes `http://localhost` and loopback addresses, and no setting turns the rule off. `build()` also refuses a URL that carries a user name or a password.
 
 The environment ID is optional. The server binds a workload identity client to exactly one environment and takes the environment from that binding, so the `x-url-environment-id` header selects nothing. When an environment ID is set, the SDK sends it in that header on every API request as a safety check: a value that names a different environment is refused with `403 environment_mismatch`. When it is not set, or is empty, the header is not sent.
 
@@ -171,7 +171,7 @@ Nothing in the environment turns workload identity on, and there is no provider 
 Things to know:
 
 - `.api_key(_)` and `.credentials(_)` are mutually exclusive. A client built with credentials never sends an API key, and a failing exchange is an error, never a fallback to a key.
-- A failure surfaces as `workos::Error::WorkloadIdentity`. Its `code` is the OAuth error from the token endpoint (`invalid_grant`, `invalid_client`, ...) or one of `exchange_failed`, `invalid_response`, `provider_failed`, `invalid_configuration`; `hint` says what to check. Neither token ever appears in an error: where the token endpoint repeats the identity token it was sent, the error has `[redacted]` in its place.
+- A failure surfaces as `workos::Error::WorkloadIdentity`. Its `code` is the OAuth error from the token endpoint (`invalid_grant`, `invalid_client`, `temporarily_unavailable`, ...) or one of `exchange_failed`, `invalid_response`, `provider_failed`, `invalid_configuration`; `hint` says what to check. Neither token ever appears in an error: where the token endpoint repeats the identity token it was sent, the error has `[redacted]` in its place.
 - Cloning a `WorkloadIdentityCredentials` shares its token; share one instance between clients that use the same identity.
 - The exchange needs a Tokio runtime and the bundled `reqwest` transport (the `rustls-tls` or `native-tls` feature). It runs on the runtime of the request that started it, so use one credentials instance from one long-lived runtime.
 - Calls that send the API key as an OAuth `client_secret` still need a client built with `.api_key(_)`: the `authenticate_with_*` sign-in calls on `user_management()` (all but `authenticate_with_device_code`), the AuthKit and SSO `pkce_code_exchange` helpers, and session `refresh`.

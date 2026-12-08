@@ -14,7 +14,7 @@
 //!     .client_id("client_123")
 //!     .token_url("https://auth.example.com/oauth2/token")
 //!     .environment_id("environment_123")
-//!     .identity_token_provider(gcp_metadata("https://api.workos.com"))
+//!     .identity_token_provider(gcp_metadata("urn:workos:client:client_123"))
 //!     .build()?;
 //!
 //! let client = Client::builder().credentials(credentials).try_build()?;
@@ -39,9 +39,10 @@ const TIMEOUT: Duration = Duration::from_secs(10);
 
 /// An identity token provider for workloads running on GCP.
 ///
-/// `audience` is the `aud` claim the token is requested with; it must match
-/// the audience of the trust rule in WorkOS. The conventional value is
-/// `https://api.workos.com`.
+/// `audience` is the `aud` claim the token is requested with. Pass the
+/// audience of the client, `urn:workos:client:<client_id>`, which WorkOS sets
+/// from the client ID. WorkOS refuses a token for any other audience, and
+/// that includes `https://api.workos.com`.
 ///
 /// The provider makes one GET to the metadata server with a 10-second
 /// timeout. It follows no redirects, keeps no cache and does not retry; the
@@ -201,7 +202,7 @@ mod tests {
 
     use super::*;
 
-    const AUDIENCE: &str = "https://api.workos.com";
+    const AUDIENCE: &str = "urn:workos:client:client_123";
 
     /// Tells `child_requests_a_token` where its metadata server is.
     const CHILD_METADATA_URL: &str = "WORKOS_TEST_GCP_METADATA_URL";
@@ -248,7 +249,7 @@ mod tests {
         );
         assert_eq!(
             requests[0].url.query(),
-            Some("audience=https%3A%2F%2Fapi.workos.com&format=full")
+            Some("audience=urn%3Aworkos%3Aclient%3Aclient_123&format=full")
         );
         assert_eq!(
             requests[0].headers.get("metadata-flavor").unwrap(),

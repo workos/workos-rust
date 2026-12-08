@@ -26,7 +26,7 @@ const REDACTED: &str = "[redacted]";
 const HINTS: &[(&str, &str)] = &[
     (
         "invalid_grant",
-        "The identity token was not accepted. Check its issuer, audience and subject claims against the trust rule, and that it has not expired. A token that was already exchanged is also refused: each exchange needs a new identity token.",
+        "The identity token was not accepted. Check its issuer and subject claims against the trust rule, that its audience is the audience of the client, `urn:workos:client:<client_id>`, and that it has not expired. A token that was already exchanged is also refused: each exchange needs a new identity token.",
     ),
     (
         "invalid_target",
@@ -47,6 +47,12 @@ const HINTS: &[(&str, &str)] = &[
     (
         "invalid_request",
         "The token request was malformed. Check that the token URL points at the `/oauth2/token` endpoint.",
+    ),
+    (
+        // Sent with a 503, which the exchange retries. This hint is for the
+        // error that stays when the retries run out.
+        "temporarily_unavailable",
+        "The token endpoint could not reach a service it depends on. The request itself was not at fault, and each retry sent a new identity token. Try again later.",
     ),
     (
         CODE_EXCHANGE_FAILED,
@@ -97,7 +103,8 @@ fn without_assertion(text: &str, assertion: &str) -> String {
 #[derive(Clone)]
 pub struct WorkloadIdentityError {
     /// The OAuth error code from the token endpoint (`invalid_grant`,
-    /// `invalid_client`, ...), or one of the SDK's own codes:
+    /// `invalid_client`, `temporarily_unavailable`, ...), or one of the SDK's
+    /// own codes:
     /// `exchange_failed`, `invalid_response`, `provider_failed`,
     /// `invalid_configuration`.
     pub code: String,

@@ -17,7 +17,8 @@ pub type ProviderError = Box<dyn StdError + Send + Sync + 'static>;
 ///
 /// The SDK calls the provider once per exchange attempt and retries a failing
 /// provider with backoff, so an implementation holds no cache and does no
-/// retries of its own. It must never put the token in an error.
+/// retries of its own. It must never put the token in an error. The SDK trims
+/// the whitespace around the token before it sends the token.
 ///
 /// Implemented for any `Fn() -> impl Future<Output = Result<String, E>>`, so a
 /// callback needs no struct:
@@ -117,8 +118,8 @@ pub struct TokenEnv {
 /// An [`IdentityTokenProvider`] that reads the token from the environment
 /// variable `name`.
 ///
-/// The variable is read again on every exchange. An unset or empty variable
-/// is an error.
+/// The variable is read again on every exchange. Surrounding whitespace is
+/// trimmed. An unset or empty variable is an error.
 pub fn token_env(name: impl Into<String>) -> TokenEnv {
     TokenEnv { name: name.into() }
 }
@@ -126,13 +127,17 @@ pub fn token_env(name: impl Into<String>) -> TokenEnv {
 #[async_trait]
 impl IdentityTokenProvider for TokenEnv {
     async fn token(&self) -> Result<String, ProviderError> {
-        match std::env::var(&self.name) {
-            Ok(value) if !value.trim().is_empty() => Ok(value),
-            _ => Err(SourceError(format!(
+        // The same rule as `token_file`: a line break after the token is not
+        // a part of the token.
+        let value = std::env::var(&self.name).unwrap_or_default();
+        let token = value.trim();
+        if token.is_empty() {
+            return Err(SourceError(format!(
                 "the environment variable {} is unset or empty",
                 self.name
             ))
-            .into()),
+            .into());
         }
+        Ok(token.to_string())
     }
 }

@@ -5,6 +5,8 @@
 //! Everything runs against local mocks: one wiremock server for the token
 //! endpoint and one for the API. Time-dependent cases use an injected clock
 //! and retries use a zero-delay sleeper, so nothing waits on a real clock.
+//! The cases for the attempt limit and the exchange deadline use a paused
+//! Tokio clock and a transport that sends nothing.
 //!
 //! The SDK has no logging, so the "no token in a log line" half of WIF-17
 //! has nothing to capture; the case asserts on error text instead.
@@ -1220,6 +1222,278 @@ async fn each_attempt_takes_out_the_assertion_it_sent() {
 }
 
 #[tokio::test]
+async fn the_identity_token_is_trimmed_once_before_it_is_sent() {
+    const ASSERTION: &str = "SECRET-ASSERTION-VALUE";
+    let api = Api::start().await;
+    // A callback that keeps the line break of the file or the response body
+    // it read the token from.
+    let padded = || async { Ok::<_, ProviderError>(format!(" \t{ASSERTION}\r\n")) };
+
+    // The form carries the token and nothing around it.
+    let endpoint = TokenEndpoint::start().await;
+    let credentials_a = credentials(&endpoint)
+        .identity_token_provider(padded)
+        .build()
+        .unwrap();
+    list(&client(&api, &credentials_a)).await.unwrap();
+    let forms = endpoint.forms().await;
+    assert_eq!(
+        forms[0].get("assertion").map(String::as_str),
+        Some(ASSERTION)
+    );
+    let body = String::from_utf8(endpoint.requests().await[0].body.clone()).unwrap();
+    assert!(body.contains(&format!("assertion={ASSERTION}&")), "{body}");
+
+    // The endpoint repeats the token without the whitespace. The redaction
+    // looks for the string the form carried, so it finds the token.
+    let endpoint = TokenEndpoint::scripted(vec![Reply::Raw(
+        ResponseTemplate::new(400).set_body_json(json!({
+            "error": "invalid_grant",
+            "error_description": format!("JWT {ASSERTION} failed validation"),
+        })),
+    )])
+    .await;
+    let credentials_b = credentials(&endpoint)
+        .identity_token_provider(padded)
+        .build()
+        .unwrap();
+    let error = list(&client(&api, &credentials_b)).await.unwrap_err();
+    assert_eq!(
+        error.workload_identity().unwrap().description,
+        "JWT [redacted] failed validation"
+    );
+    assert!(!every_rendering(&error).contains(ASSERTION));
+
+    // Whitespace alone is still an empty token: nothing is sent.
+    let endpoint = TokenEndpoint::start().await;
+    let credentials_c = credentials(&endpoint)
+        .identity_token_provider(|| async { Ok::<_, ProviderError>(" \r\n".to_owned()) })
+        .build()
+        .unwrap();
+    let error = wif_error(list(&client(&api, &credentials_c)).await);
+    assert_eq!(error.code, "provider_failed");
+    assert_eq!(endpoint.count().await, 0);
+}
+
+#[tokio::test]
+async fn token_env_trims_the_whitespace_around_the_token() {
+    const TEST: &str = "token_env_trims_the_whitespace_around_the_token";
+    const PADDED: &str = "WORKOS_WIF_TEST_PADDED_JWT";
+    const BLANK: &str = "WORKOS_WIF_TEST_BLANK_JWT";
+
+    if !is_child(TEST) {
+        run_in_child(
+            TEST,
+            vec![
+                (PADDED, " \tassertion-env\r\n".to_owned()),
+                (BLANK, " \r\n".to_owned()),
+            ],
+        )
+        .await;
+        return;
+    }
+
+    assert_eq!(std::env::var(PADDED).as_deref(), Ok(" \tassertion-env\r\n"));
+    assert_eq!(token_env(PADDED).token().await.unwrap(), "assertion-env");
+    // A variable that holds only whitespace is empty. The error names the
+    // variable.
+    let error = token_env(BLANK).token().await.unwrap_err();
+    assert_eq!(
+        error.to_string(),
+        format!("the environment variable {BLANK} is unset or empty")
+    );
+}
+
+// ---------------------------------------------------------------------------
+// The attempt limit and the exchange deadline
+// ---------------------------------------------------------------------------
+
+/// One step of a [`ScriptedTransport`].
+enum Step {
+    /// Never answers.
+    Stall,
+    /// Answers with this status, `Retry-After` value and JSON body.
+    Answer(u16, Option<&'static str>, serde_json::Value),
+}
+
+fn token_response() -> Step {
+    Step::Answer(
+        200,
+        None,
+        json!({ "access_token": "access-1", "token_type": "Bearer", "expires_in": 300 }),
+    )
+}
+
+fn unavailable(retry_after: Option<&'static str>) -> Step {
+    Step::Answer(
+        503,
+        retry_after,
+        json!({
+            "error": "temporarily_unavailable",
+            "error_description": "Retry with a new assertion.",
+        }),
+    )
+}
+
+/// A transport that sends nothing. It plays `script`, then stalls. With no
+/// network in the test, a paused Tokio clock moves only when the exchange
+/// waits on a timer.
+struct ScriptedTransport {
+    script: Mutex<VecDeque<Step>>,
+    calls: AtomicUsize,
+}
+
+impl ScriptedTransport {
+    fn new(script: Vec<Step>) -> Arc<Self> {
+        Arc::new(Self {
+            script: Mutex::new(script.into()),
+            calls: AtomicUsize::new(0),
+        })
+    }
+
+    fn calls(&self) -> usize {
+        self.calls.load(Ordering::SeqCst)
+    }
+}
+
+#[async_trait]
+impl HttpTransport for ScriptedTransport {
+    async fn execute(&self, _request: HttpRequest) -> Result<HttpResponse, TransportError> {
+        self.calls.fetch_add(1, Ordering::SeqCst);
+        let step = self.script.lock().unwrap().pop_front();
+        match step {
+            Some(Step::Answer(status, retry_after, body)) => {
+                let mut headers = HeaderMap::new();
+                if let Some(seconds) = retry_after {
+                    headers.insert("retry-after", HeaderValue::from_static(seconds));
+                }
+                Ok(HttpResponse {
+                    status: http::StatusCode::from_u16(status).unwrap(),
+                    headers,
+                    body: body.to_string().into(),
+                })
+            }
+            Some(Step::Stall) | None => std::future::pending().await,
+        }
+    }
+}
+
+/// Credentials that exchange through `transport`, with the real wait between
+/// attempts. Use with a paused clock.
+fn scripted_credentials(transport: &Arc<ScriptedTransport>) -> WorkloadIdentityCredentials {
+    WorkloadIdentityCredentials::builder()
+        .client_id(CLIENT_ID)
+        .token_url("https://auth.example.test/oauth2/token")
+        .identity_token_provider(provider("assertion-1", &Arc::default()))
+        .transport(transport.clone())
+        .build()
+        .unwrap()
+}
+
+fn resolve_error(result: Result<CredentialSnapshot, Error>) -> WorkloadIdentityError {
+    match result {
+        Err(Error::WorkloadIdentity(error)) => error,
+        other => panic!("expected a WorkloadIdentityError, got {other:?}"),
+    }
+}
+
+#[test]
+fn one_attempt_has_a_third_of_the_exchange_deadline() {
+    // Three attempts that stall fit in the deadline. With an attempt limit
+    // equal to the deadline, the first one that stalls uses all of it.
+    assert_eq!(exchange::ATTEMPT_TIMEOUT, Duration::from_secs(10));
+    assert_eq!(EXCHANGE_DEADLINE, Duration::from_secs(30));
+}
+
+#[tokio::test(start_paused = true)]
+async fn an_attempt_that_stalls_is_given_up_after_10_seconds_and_retried() {
+    let transport = ScriptedTransport::new(vec![Step::Stall, token_response()]);
+    let credentials = scripted_credentials(&transport);
+    let started = tokio::time::Instant::now();
+
+    let snapshot = credentials.resolve().await.unwrap();
+
+    assert_eq!(snapshot.headers[AUTHORIZATION], "Bearer access-1");
+    assert_eq!(transport.calls(), 2);
+    // Ten seconds for the attempt that stalled, then the first backoff,
+    // which is 200 milliseconds at most.
+    let elapsed = started.elapsed();
+    assert!(elapsed >= Duration::from_secs(10), "{elapsed:?}");
+    assert!(elapsed <= Duration::from_millis(10_200), "{elapsed:?}");
+}
+
+#[tokio::test(start_paused = true)]
+async fn an_endpoint_that_never_answers_gets_three_attempts_inside_the_deadline() {
+    let transport = ScriptedTransport::new(Vec::new());
+    let credentials = scripted_credentials(&transport);
+    let started = tokio::time::Instant::now();
+
+    let error = resolve_error(credentials.resolve().await);
+
+    assert_eq!(error.code, "exchange_failed");
+    // Two attempts of 10 seconds, and a third that gets the time that is
+    // left. No fourth attempt starts at the deadline.
+    assert_eq!(transport.calls(), 3);
+    assert_eq!(started.elapsed(), EXCHANGE_DEADLINE);
+    assert_eq!(waiting(&credentials), 0);
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_retry_after_longer_than_the_deadline_returns_the_server_error_at_once() {
+    let transport = ScriptedTransport::new(vec![unavailable(Some("120")), token_response()]);
+    let credentials = scripted_credentials(&transport);
+    let started = tokio::time::Instant::now();
+
+    let error = resolve_error(credentials.resolve().await);
+
+    // The server's code, not "did not finish within 30 seconds".
+    assert_eq!(error.code, "temporarily_unavailable");
+    assert_eq!(error.description, "Retry with a new assertion.");
+    assert!(!every_rendering(&error).contains("did not finish"));
+    // No wait and no second attempt.
+    assert_eq!(transport.calls(), 1);
+    assert_eq!(started.elapsed(), Duration::ZERO);
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_retry_after_is_waited_only_when_it_ends_before_the_deadline() {
+    // One second less than the deadline: the wait is made and the second
+    // attempt runs.
+    let transport = ScriptedTransport::new(vec![unavailable(Some("29")), token_response()]);
+    let credentials = scripted_credentials(&transport);
+    let started = tokio::time::Instant::now();
+    let snapshot = credentials.resolve().await.unwrap();
+    assert_eq!(snapshot.headers[AUTHORIZATION], "Bearer access-1");
+    assert_eq!(transport.calls(), 2);
+    assert_eq!(started.elapsed(), Duration::from_secs(29));
+
+    // Equal to the deadline: the wait leaves no time for an attempt.
+    let transport = ScriptedTransport::new(vec![unavailable(Some("30")), token_response()]);
+    let credentials = scripted_credentials(&transport);
+    let started = tokio::time::Instant::now();
+    let error = resolve_error(credentials.resolve().await);
+    assert_eq!(error.code, "temporarily_unavailable");
+    assert_eq!(transport.calls(), 1);
+    assert_eq!(started.elapsed(), Duration::ZERO);
+}
+
+#[tokio::test(start_paused = true)]
+async fn the_deadline_counts_the_time_the_earlier_attempts_used() {
+    // The first attempt stalls for 10 seconds. A `Retry-After` of 20 seconds
+    // then ends after the deadline, although it is shorter than 30 seconds.
+    let transport =
+        ScriptedTransport::new(vec![Step::Stall, unavailable(Some("20")), token_response()]);
+    let credentials = scripted_credentials(&transport);
+    let started = tokio::time::Instant::now();
+
+    let error = resolve_error(credentials.resolve().await);
+
+    assert_eq!(error.code, "temporarily_unavailable");
+    assert_eq!(transport.calls(), 2);
+    assert!(started.elapsed() < Duration::from_secs(11));
+}
+
+#[tokio::test]
 async fn wif_18_the_exchange_does_not_follow_redirects() {
     let elsewhere = TokenEndpoint::start().await;
     let endpoint = TokenEndpoint::scripted(vec![Reply::Raw(
@@ -1854,6 +2128,53 @@ fn an_https_token_url_is_accepted_whatever_the_case_of_the_scheme() {
 }
 
 #[test]
+fn a_token_url_with_a_user_name_or_a_password_is_refused() {
+    const DESCRIPTION: &str = "token_url must not contain a user name or password";
+    for token_url in [
+        "https://user:secret@auth.example.test/oauth2/token",
+        "HTTPS://user:secret@auth.example.test/oauth2/token",
+        "https://user@auth.example.test/oauth2/token",
+        "https://:secret@auth.example.test/oauth2/token",
+        "https://user:@auth.example.test/oauth2/token",
+        "https://user:secret@auth.example.test:8443/oauth2/token",
+        "https://user%40example.test:secret@auth.example.test/oauth2/token",
+    ] {
+        let error = match with_token_url(token_url) {
+            Err(error) => error,
+            Ok(_) => panic!("{token_url:?} was accepted"),
+        };
+        assert_eq!(error.code, "invalid_configuration", "{token_url:?}");
+        assert_eq!(error.description, DESCRIPTION, "{token_url:?}");
+        // The error does not repeat the URL.
+        let rendered = every_rendering(&error);
+        assert!(!rendered.contains("secret"), "{rendered}");
+        assert!(!rendered.contains("example.test"), "{rendered}");
+    }
+
+    // The same rule with the tests' own `http` switch on.
+    let error = WorkloadIdentityCredentials::builder()
+        .client_id(CLIENT_ID)
+        .token_url("http://user:secret@127.0.0.1:8080/oauth2/token")
+        .allow_http_token_url()
+        .identity_token_provider(|| async { Ok::<_, ProviderError>("assertion-1".to_owned()) })
+        .build()
+        .unwrap_err();
+    assert_eq!(error.description, DESCRIPTION);
+
+    // An `@` after the authority is not a user name.
+    for token_url in [
+        "https://auth.example.test/oauth2/token?login_hint=user@example.test",
+        "https://auth.example.test/@user:secret/oauth2/token",
+    ] {
+        let credentials = match with_token_url(token_url) {
+            Ok(credentials) => credentials,
+            Err(error) => panic!("{token_url:?} was refused: {error}"),
+        };
+        assert_eq!(credentials.inner.exchange.token_url, token_url);
+    }
+}
+
+#[test]
 fn the_test_only_switch_lets_through_http_and_nothing_else() {
     let allowing_http = |token_url: &str| {
         WorkloadIdentityCredentials::builder()
@@ -1949,12 +2270,31 @@ async fn a_retried_status_reports_the_oauth_code_from_its_body() {
     let error = wif_error(list(&client(&api, &credentials)).await);
 
     // The status is checked before the body, so the 503 is retried; the code
-    // comes from the last body, the hint is the generic one, and the
+    // comes from the last body, the hint is the one for that code, and the
     // description is cut to 500 characters.
     assert_eq!(endpoint.count().await, 4);
     assert_eq!(error.code, "temporarily_unavailable");
-    assert_eq!(error.hint, error::DEFAULT_HINT);
+    assert_ne!(
+        error.hint,
+        error::DEFAULT_HINT,
+        "temporarily_unavailable should have its own hint"
+    );
+    assert!(error.hint.ends_with("Try again later."), "{}", error.hint);
     assert_eq!(error.description.chars().count(), 500);
+}
+
+#[test]
+fn the_invalid_grant_hint_names_the_audience_of_the_client() {
+    let error = WorkloadIdentityError::from_token_endpoint("invalid_grant", "", "");
+
+    // The server refuses `https://api.workos.com` as an audience. That value
+    // is the resource.
+    assert!(
+        error.hint.contains("urn:workos:client:<client_id>"),
+        "{}",
+        error.hint
+    );
+    assert!(!error.hint.contains("api.workos.com"), "{}", error.hint);
 }
 
 // ---------------------------------------------------------------------------

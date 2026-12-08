@@ -13,7 +13,7 @@
 //!     .client_id("client_123")
 //!     .token_url("https://auth.example.com/oauth2/token")
 //!     .environment_id("environment_123")
-//!     .identity_token_provider(aws_sts("https://api.workos.com", Some("us-east-1")).await?)
+//!     .identity_token_provider(aws_sts("urn:workos:client:client_123", Some("us-east-1")).await?)
 //!     .build()?;
 //!
 //! let client = Client::builder().credentials(credentials).try_build()?;
@@ -46,9 +46,10 @@ const TIMEOUT: Duration = Duration::from_secs(10);
 
 /// An identity token provider for workloads running on AWS.
 ///
-/// `audience` is the `aud` claim the token is requested with; it must match
-/// the audience of the trust rule in WorkOS. The conventional value is
-/// `https://api.workos.com`.
+/// `audience` is the `aud` claim the token is requested with. Pass the
+/// audience of the client, `urn:workos:client:<client_id>`, which WorkOS sets
+/// from the client ID. WorkOS refuses a token for any other audience, and
+/// that includes `https://api.workos.com`.
 ///
 /// `region` selects the regional STS endpoint. Pass `None` to use the region
 /// the AWS SDK resolves from the environment, the shared config file or
@@ -227,7 +228,7 @@ mod tests {
 
     use super::*;
 
-    const AUDIENCE: &str = "https://api.workos.com";
+    const AUDIENCE: &str = "urn:workos:client:client_123";
 
     /// Stands in for STS: records what it was asked and answers from a script.
     struct StubSts {

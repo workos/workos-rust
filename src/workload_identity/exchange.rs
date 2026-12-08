@@ -1,6 +1,7 @@
 // @oagen-ignore-file
 //! The jwt-bearer token exchange: one POST to the token endpoint, retried on
-//! transport failures, 429 and 5xx with the client's own backoff.
+//! transport failures, 429 and 5xx with the client's own backoff. One attempt
+//! has its own time limit, and the exchange as a whole has a deadline.
 
 use std::sync::Arc;
 use std::time::Duration;
@@ -23,6 +24,11 @@ pub(crate) const GRANT_TYPE: &str = "urn:ietf:params:oauth:grant-type:jwt-bearer
 
 /// Token lifetime used when the response has no usable `expires_in`.
 pub(crate) const DEFAULT_LIFETIME: Duration = Duration::from_secs(300);
+
+/// Longest one exchange POST may take. It is shorter than the deadline of the
+/// exchange, so an attempt that stalls leaves time for a retry. The platform
+/// provider crates use the same limit.
+pub(crate) const ATTEMPT_TIMEOUT: Duration = Duration::from_secs(10);
 
 /// Waits between exchange attempts. Swapped out in tests.
 pub(crate) type Sleeper = Arc<dyn Fn(Duration) -> BoxFuture<'static, ()> + Send + Sync>;
@@ -49,9 +55,14 @@ pub(crate) struct ExchangedToken {
 
 /// Run the exchange, retrying up to the SDK's default retry count. The
 /// provider is called again and the form rebuilt on every attempt.
+///
+/// `deadline` is when the caller stops the exchange. The exchange starts no
+/// wait that cannot end before the deadline.
 pub(crate) async fn exchange(
     config: &ExchangeConfig,
+    deadline: tokio::time::Instant,
 ) -> Result<ExchangedToken, WorkloadIdentityError> {
+    let remaining = || deadline.saturating_duration_since(tokio::time::Instant::now());
     let mut last_failure: Option<WorkloadIdentityError> = None;
     let mut server_delay: Option<Duration> = None;
 
@@ -61,39 +72,57 @@ pub(crate) async fn exchange(
             let delay = server_delay
                 .take()
                 .unwrap_or_else(|| backoff_delay(attempt, true));
+            // A wait that ends at the deadline or after it leaves no time for
+            // an attempt. Stop now with the last failure, which says what
+            // went wrong: for a 429 or a 5xx, the server's own code. The
+            // deadline has only "did not finish" to say.
+            if delay >= remaining() {
+                break;
+            }
             if !delay.is_zero() {
                 (config.sleeper)(delay).await;
             }
         }
 
-        let assertion = match config.provider.token().await {
-            Ok(token) if !token.trim().is_empty() => token,
-            Ok(_) => {
-                last_failure = Some(WorkloadIdentityError::provider_failed(Detail(
-                    "the identity token provider returned an empty token".to_string(),
-                )));
-                continue;
-            }
+        let provided = match config.provider.token().await {
+            Ok(token) => token,
             Err(e) => {
                 last_failure = Some(WorkloadIdentityError::provider_failed(e));
                 continue;
             }
         };
+        // Trimmed once, here. The form carries the trimmed token, and the
+        // redaction looks for the string the form carried.
+        let assertion = provided.trim();
+        if assertion.is_empty() {
+            last_failure = Some(WorkloadIdentityError::provider_failed(Detail(
+                "the identity token provider returned an empty token".to_string(),
+            )));
+            continue;
+        }
 
-        let response = match config.transport.execute(request(config, &assertion)).await {
-            Ok(response) => response,
-            Err(e) if e.is_retryable() => {
+        // One attempt gets `ATTEMPT_TIMEOUT` at most, whatever the transport.
+        let sent = config.transport.execute(request(config, assertion));
+        let response = match tokio::time::timeout(ATTEMPT_TIMEOUT, sent).await {
+            Ok(Ok(response)) => response,
+            Ok(Err(e)) if e.is_retryable() => {
                 last_failure = Some(WorkloadIdentityError::exchange_failed().with_source(e));
                 continue;
             }
-            Err(e) => return Err(WorkloadIdentityError::exchange_failed().with_source(e)),
+            Ok(Err(e)) => return Err(WorkloadIdentityError::exchange_failed().with_source(e)),
+            Err(_) => {
+                last_failure = Some(WorkloadIdentityError::exchange_failed().with_source(Detail(
+                    "the token endpoint did not answer in time".to_string(),
+                )));
+                continue;
+            }
         };
 
         // The status is checked before the body: a 429 or 5xx is retried even
         // when its body carries an OAuth error.
         let status = response.status.as_u16();
         let body = serde_json::from_slice::<serde_json::Value>(&response.body).ok();
-        let oauth_error = body.as_ref().and_then(|body| oauth_error(body, &assertion));
+        let oauth_error = body.as_ref().and_then(|body| oauth_error(body, assertion));
 
         if status == 429 || (500..=599).contains(&status) {
             server_delay = retry_after(&response.headers);

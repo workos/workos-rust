@@ -67,7 +67,9 @@ use exchange::{DEFAULT_LIFETIME, ExchangeConfig, Sleeper};
 /// when an environment ID is set, and left out otherwise.
 pub const ENVIRONMENT_ID_HEADER: &str = "x-url-environment-id";
 
-/// Default for the `resource` form field of the exchange.
+/// Default for the `resource` form field of the exchange. It names the API
+/// the access token is for. It is not the audience of the identity token,
+/// which is `urn:workos:client:<client_id>`.
 pub const DEFAULT_RESOURCE: &str = "https://api.workos.com";
 
 /// A token is refreshed once less than this much of its life remains...
@@ -249,16 +251,20 @@ impl Drop for ClearInflight {
 async fn run_exchange(slot: ClearInflight) -> ExchangeOutcome {
     let inner = &slot.inner;
 
-    let result =
-        match tokio::time::timeout(EXCHANGE_DEADLINE, exchange::exchange(&inner.exchange)).await {
-            Ok(result) => result,
-            Err(_) => Err(
-                WorkloadIdentityError::exchange_failed().with_source(Detail(format!(
-                    "the token exchange did not finish within {} seconds",
-                    EXCHANGE_DEADLINE.as_secs()
-                ))),
-            ),
-        };
+    // One deadline for the whole exchange. The exchange reads it too: it
+    // starts no wait that cannot end in time, and it returns its last failure
+    // where this timeout has only "did not finish" to say.
+    let deadline = tokio::time::Instant::now() + EXCHANGE_DEADLINE;
+    let exchange = exchange::exchange(&inner.exchange, deadline);
+    let result = match tokio::time::timeout_at(deadline, exchange).await {
+        Ok(result) => result,
+        Err(_) => Err(
+            WorkloadIdentityError::exchange_failed().with_source(Detail(format!(
+                "the token exchange did not finish within {} seconds",
+                EXCHANGE_DEADLINE.as_secs()
+            ))),
+        ),
+    };
 
     let now = (inner.clock)();
     let mut state = inner.lock();
@@ -367,6 +373,10 @@ impl WorkloadIdentityCredentialsBuilder {
     /// access token. [`build`](Self::build) refuses anything else with code
     /// `invalid_configuration`, and that includes an `http` URL for
     /// `localhost` or a loopback address. Nothing turns the rule off.
+    ///
+    /// A URL that carries a user name or a password is refused too. The
+    /// exchange sends no client credentials, and the HTTP client would send
+    /// those two as an `Authorization` header.
     pub fn token_url(mut self, token_url: impl Into<String>) -> Self {
         self.token_url = Some(token_url.into());
         self
@@ -447,8 +457,9 @@ impl WorkloadIdentityCredentialsBuilder {
     /// Validate the configuration and build the credentials.
     ///
     /// Fails with code `invalid_configuration` when a required setting is
-    /// missing, or when the token URL is not an absolute `https` URL. No
-    /// request is sent; the first exchange happens on the first API call.
+    /// missing, when the token URL is not an absolute `https` URL, or when
+    /// the token URL carries a user name or a password. No request is sent;
+    /// the first exchange happens on the first API call.
     pub fn build(self) -> Result<WorkloadIdentityCredentials, WorkloadIdentityError> {
         // Every setting is set on the builder or not at all; no environment
         // variable is read. Empty counts as missing.
@@ -474,13 +485,23 @@ impl WorkloadIdentityCredentialsBuilder {
 
         // `https` only, with no exception for localhost: the POST carries the
         // workload's identity token and the response carries the access token.
-        let accepted = is_absolute_url(&token_url, "https");
+        let parsed = absolute_url(&token_url, "https");
         #[cfg(test)]
-        let accepted =
-            accepted || (self.allow_http_token_url && is_absolute_url(&token_url, "http"));
-        if !accepted {
+        let parsed = match parsed {
+            None if self.allow_http_token_url => absolute_url(&token_url, "http"),
+            parsed => parsed,
+        };
+        let Some(parsed) = parsed else {
             return Err(WorkloadIdentityError::invalid_configuration(
                 "token_url must be an absolute https URL",
+            ));
+        };
+        // The HTTP client sends a user name or a password from the URL as an
+        // `Authorization: Basic` header, and the exchange must send no client
+        // credentials. `Debug` also prints the token URL as it was written.
+        if !parsed.username().is_empty() || parsed.password().is_some() {
+            return Err(WorkloadIdentityError::invalid_configuration(
+                "token_url must not contain a user name or password",
             ));
         }
         let environment_id = environment_id
@@ -526,35 +547,41 @@ impl WorkloadIdentityCredentialsBuilder {
     }
 }
 
-/// Whether `value` is an absolute URL with the scheme `scheme`, written in
-/// any case, and a host.
-fn is_absolute_url(value: &str, scheme: &str) -> bool {
+/// `value` as a parsed URL, when it is an absolute URL with the scheme
+/// `scheme`, written in any case, and a host. `None` for anything else.
+fn absolute_url(value: &str, scheme: &str) -> Option<url::Url> {
     // `url` parses the way a browser does: it reads `https:host`,
     // `https:/host` and `https:///host` as `https://host`. None of those has
     // a host where a URL has one, so the string itself must be the scheme,
     // then `://`, then the authority.
-    let Some((written_scheme, rest)) = value.split_once("://") else {
-        return false;
-    };
-    written_scheme.eq_ignore_ascii_case(scheme)
-        // What the parser would skip to find a host further along: slashes,
-        // backslashes, and the tabs and line breaks it drops from any URL.
-        && !rest.starts_with(['/', '\\', '\t', '\n', '\r'])
-        && url::Url::parse(value).is_ok_and(|url| url.scheme() == scheme && url.has_host())
+    let (written_scheme, rest) = value.split_once("://")?;
+    // What the parser would skip to find a host further along: slashes,
+    // backslashes, and the tabs and line breaks it drops from any URL.
+    if !written_scheme.eq_ignore_ascii_case(scheme)
+        || rest.starts_with(['/', '\\', '\t', '\n', '\r'])
+    {
+        return None;
+    }
+    url::Url::parse(value)
+        .ok()
+        .filter(|url| url.scheme() == scheme && url.has_host())
 }
 
 /// The exchange's own transport: the bundled `reqwest` client with redirects
-/// switched off.
+/// switched off. Its request timeout is the limit of one exchange attempt,
+/// not the API client's 30 seconds, which is the deadline of the whole
+/// exchange.
 #[cfg(any(feature = "native-tls", feature = "rustls-tls"))]
 fn default_transport() -> Result<SharedTransport, WorkloadIdentityError> {
-    let transport =
-        crate::transport::ReqwestTransport::without_redirects(crate::client::DEFAULT_TIMEOUT)
-            .map_err(|e| {
-                WorkloadIdentityError::invalid_configuration(
-                    "the HTTP client for the token exchange could not be built",
-                )
-                .with_source(e)
-            })?;
+    let transport = crate::transport::ReqwestTransport::without_redirects(
+        exchange::ATTEMPT_TIMEOUT,
+    )
+    .map_err(|e| {
+        WorkloadIdentityError::invalid_configuration(
+            "the HTTP client for the token exchange could not be built",
+        )
+        .with_source(e)
+    })?;
     Ok(Arc::new(transport))
 }
 

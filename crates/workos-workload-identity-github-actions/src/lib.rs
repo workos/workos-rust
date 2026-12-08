@@ -14,7 +14,7 @@
 //!     .client_id("client_123")
 //!     .token_url("https://auth.example.com/oauth2/token")
 //!     .environment_id("environment_123")
-//!     .identity_token_provider(github_actions("https://api.workos.com"))
+//!     .identity_token_provider(github_actions("urn:workos:client:client_123"))
 //!     .build()?;
 //!
 //! let client = Client::builder().credentials(credentials).try_build()?;
@@ -45,9 +45,10 @@ type EnvLookup = Arc<dyn Fn(&str) -> Option<String> + Send + Sync>;
 
 /// An identity token provider for jobs running in GitHub Actions.
 ///
-/// `audience` is the `aud` claim the token is requested with; it must match
-/// the audience of the trust rule in WorkOS. The conventional value is
-/// `https://api.workos.com`.
+/// `audience` is the `aud` claim the token is requested with. Pass the
+/// audience of the client, `urn:workos:client:<client_id>`, which WorkOS sets
+/// from the client ID. WorkOS refuses a token for any other audience, and
+/// that includes `https://api.workos.com`.
 ///
 /// The provider reads `ACTIONS_ID_TOKEN_REQUEST_URL` and
 /// `ACTIONS_ID_TOKEN_REQUEST_TOKEN` on every call and makes one GET with a
@@ -218,7 +219,7 @@ mod tests {
 
     use super::*;
 
-    const AUDIENCE: &str = "https://api.workos.com";
+    const AUDIENCE: &str = "urn:workos:client:client_123";
 
     /// A provider that reads a fixed environment instead of the process's.
     fn provider(env: &[(&str, &str)]) -> GithubActions {
@@ -262,7 +263,7 @@ mod tests {
         assert_eq!(requests[0].method.as_str(), "GET");
         assert_eq!(
             requests[0].url.query(),
-            Some("api-version=2.0&audience=https%3A%2F%2Fapi.workos.com")
+            Some("api-version=2.0&audience=urn%3Aworkos%3Aclient%3Aclient_123")
         );
         assert_eq!(
             requests[0].headers.get("authorization").unwrap(),

@@ -58,7 +58,8 @@ jsonwebtoken = { version = "=10.3.0", default-features = false, features = ["aws
 
 [dev-dependencies]
 wiremock = "0.6"
-tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
+# `test-util` gives the workload identity tests a paused clock.
+tokio = { version = "1", features = ["macros", "rt-multi-thread", "test-util"] }
 
 [lints.rust]
 unsafe_code = "forbid"
