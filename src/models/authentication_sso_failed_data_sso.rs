@@ -7,7 +7,7 @@ use crate::enums::*;
 use serde::{Deserialize, Serialize};
 /// SSO connection details.
 #[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct AuthenticationSSOFailedDataSSO {
+pub struct AuthenticationSsoFailedDataSso {
     /// The ID of the organization.
     #[serde(skip_serializing_if = "Option::is_none", default)]
     pub organization_id: Option<String>,

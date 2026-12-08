@@ -9,6 +9,7 @@ use std::str::FromStr;
 pub enum CustomProviderDefinitionAuthenticateVia {
     RequestBody,
     BasicAuthHeader,
+    None,
     /// Wire value not recognized by this SDK version. The original
     /// string is preserved verbatim. WorkOS may add new enum values
     /// server-side; matching on this variant lets callers handle
@@ -24,6 +25,7 @@ impl CustomProviderDefinitionAuthenticateVia {
         match self {
             Self::RequestBody => "request_body",
             Self::BasicAuthHeader => "basic_auth_header",
+            Self::None => "none",
             Self::Unknown(s) => s.as_str(),
         }
     }
@@ -48,6 +50,7 @@ impl FromStr for CustomProviderDefinitionAuthenticateVia {
         Ok(match s {
             "request_body" => Self::RequestBody,
             "basic_auth_header" => Self::BasicAuthHeader,
+            "none" => Self::None,
             other => Self::Unknown(other.to_string()),
         })
     }

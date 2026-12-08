@@ -13,6 +13,9 @@ pub struct AgentTokenValidation {
     pub agent_instance_id: String,
     /// The agent instance session backing the token.
     pub agent_instance_session_id: String,
+    /// The application grant backing the token, or `null` when the token is backed by an agent instance session.
+    #[serde(skip_serializing_if = "Option::is_none", default)]
+    pub application_grant_id: Option<String>,
     /// The organization the agent acts within.
     pub organization_id: String,
     /// The effective permission slugs carried by the token.

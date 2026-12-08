@@ -11,8 +11,21 @@ pub struct ClaimViewResponse {
     pub id: String,
     /// Current status of the agent registration.
     pub status: ClaimViewResponseStatus,
-    /// The user code the agent needs to complete the claim.
-    pub user_code: crate::SecretString,
+    /// The user code the agent needs to complete the claim. Null while the user must first consent at claim/approve.
+    #[serde(skip_serializing_if = "Option::is_none", default)]
+    pub user_code: Option<crate::SecretString>,
     /// Organizations the user belongs to, offered as placement choices.
     pub organizations: Vec<ClaimViewResponseOrganization>,
+    /// The agent client asking for access. Present when consent is required.
+    #[serde(skip_serializing_if = "Option::is_none", default)]
+    pub agent_client: Option<ClaimViewResponseAgentClient>,
+    /// The resource the agent asks to access. Present when consent is required.
+    #[serde(skip_serializing_if = "Option::is_none", default)]
+    pub resource: Option<ClaimViewResponseResource>,
+    /// The selected (or only) organization. Null while the user must choose one. Present when consent is required.
+    #[serde(skip_serializing_if = "Option::is_none", default)]
+    pub organization: Option<ClaimViewResponseOrganization>,
+    /// Agent profiles the user may grant in the organization. Empty when none is eligible. Present when consent is required.
+    #[serde(skip_serializing_if = "Option::is_none", default)]
+    pub agent_profiles: Option<Vec<ClaimViewResponseAgentProfile>>,
 }

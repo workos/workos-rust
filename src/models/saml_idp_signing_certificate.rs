@@ -6,7 +6,7 @@ use super::*;
 use crate::enums::*;
 use serde::{Deserialize, Serialize};
 #[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct SAMLIdpSigningCertificate {
+pub struct SamlIdpSigningCertificate {
     /// Distinguishes the SAML Identity Provider signing certificate object.
     pub object: String,
     /// Unique identifier for the Identity Provider signing certificate.

@@ -276,7 +276,10 @@ impl<'a> MultiFactorAuthApi<'a> {
         crate::pagination::auto_paginate_pages(move |after| {
             let userland_user_id = userland_user_id.clone();
             let mut params = params.clone();
-            params.after = after;
+            if after.is_some() {
+                params.before = None;
+                params.after = after;
+            }
             async move {
                 let page = self
                     .list_user_auth_factors(&userland_user_id, params)

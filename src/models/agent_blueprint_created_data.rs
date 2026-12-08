@@ -17,8 +17,18 @@ pub struct AgentBlueprintCreatedData {
     /// Human-readable description of the agent blueprint.
     #[serde(skip_serializing_if = "Option::is_none", default)]
     pub description: Option<String>,
-    /// Permission slugs forming the ceiling on what sessions minted from this blueprint may do.
+    /// How delegated access token permissions are derived: `rbac` keeps only the permissions the user's current roles still hold, `static` keeps every delegated permission regardless of the user's roles. Absent from events emitted before this field was added.
+    #[serde(skip_serializing_if = "Option::is_none", default)]
+    pub permissions_enforcement: Option<AgentBlueprintCreatedDataPermissionsEnforcement>,
+    /// Authorization methods that may mint grants or sessions for this blueprint: `api_key`, `mcp`, `ema`, and/or `agent_registration`. Absent from events emitted before this field was added.
+    #[serde(skip_serializing_if = "Option::is_none", default)]
+    pub allowed_auth_methods: Option<Vec<AgentBlueprintCreatedDataAllowedAuthMethods>>,
+    /// Deprecated: use `scoped_permissions`. Slugs of every permission in the ceiling, across all instance types.
+    #[deprecated(note = "Deprecated. use `scoped_permissions`.")]
     pub permissions: Vec<String>,
+    /// Permissions forming the ceiling on what sessions minted from this blueprint may do, with the instance types that receive each one. Absent from events emitted before this field was added.
+    #[serde(skip_serializing_if = "Option::is_none", default)]
+    pub scoped_permissions: Option<Vec<AgentBlueprintCreatedDataScopedPermission>>,
     /// Who may mint sessions from this blueprint.
     pub invocable_by: AgentBlueprintCreatedDataInvocableBy,
     /// How sessions may be minted from this blueprint.

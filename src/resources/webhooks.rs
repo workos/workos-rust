@@ -118,7 +118,10 @@ impl<'a> WebhooksApi<'a> {
     ) -> impl futures_util::Stream<Item = Result<WebhookEndpoint, Error>> + '_ {
         crate::pagination::auto_paginate_pages(move |after| {
             let mut params = params.clone();
-            params.after = after;
+            if after.is_some() {
+                params.before = None;
+                params.after = after;
+            }
             async move {
                 let page = self.list_webhook_endpoints(params).await?;
                 Ok((page.data, page.list_metadata.after))
@@ -147,6 +150,27 @@ impl<'a> WebhooksApi<'a> {
         let method = http::Method::POST;
         self.client
             .request_with_body_opts(method, &path, &params, Some(&params.body), options)
+            .await
+    }
+
+    /// Get a Webhook Endpoint
+    ///
+    /// Get the details of an existing webhook endpoint.
+    pub async fn get_webhook_endpoint(&self, id: &str) -> Result<WebhookEndpoint, Error> {
+        self.get_webhook_endpoint_with_options(id, None).await
+    }
+
+    /// Variant of [`Self::get_webhook_endpoint`] that accepts per-request [`crate::RequestOptions`].
+    pub async fn get_webhook_endpoint_with_options(
+        &self,
+        id: &str,
+        options: Option<&crate::RequestOptions>,
+    ) -> Result<WebhookEndpoint, Error> {
+        let id = crate::client::path_segment(id);
+        let path = format!("/webhook_endpoints/{id}");
+        let method = http::Method::GET;
+        self.client
+            .request_with_query_opts(method, &path, &(), options)
             .await
     }
 

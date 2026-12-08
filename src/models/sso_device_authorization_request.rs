@@ -6,7 +6,7 @@ use super::*;
 use crate::enums::*;
 use serde::{Deserialize, Serialize};
 #[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct SSODeviceAuthorizationRequest {
+pub struct SsoDeviceAuthorizationRequest {
     /// The WorkOS client ID for your application.
     pub client_id: String,
 }

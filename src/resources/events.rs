@@ -90,7 +90,9 @@ impl<'a> EventsApi<'a> {
     ) -> impl futures_util::Stream<Item = Result<EventSchema, Error>> + '_ {
         crate::pagination::auto_paginate_pages(move |after| {
             let mut params = params.clone();
-            params.after = after;
+            if after.is_some() {
+                params.after = after;
+            }
             async move {
                 let page = self.list_events(params).await?;
                 Ok((page.data, page.list_metadata.after))

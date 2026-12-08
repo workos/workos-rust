@@ -13,11 +13,17 @@ pub struct AgentBlueprintsCreateRequest {
     /// Human-readable description of the agent blueprint.
     #[serde(skip_serializing_if = "Option::is_none", default)]
     pub description: Option<String>,
-    /// Permission slugs forming the ceiling on what sessions minted from this blueprint may do. Each slug must exist in the environment.
+    /// How delegated access token permissions are derived: `rbac` keeps only the permissions the user's current roles still hold, `static` keeps every delegated permission regardless of the user's roles. Defaults to `rbac`. `static` is only available to teams in the protected resources beta.
+    #[serde(skip_serializing_if = "Option::is_none", default)]
+    pub permissions_enforcement: Option<AgentBlueprintsCreateRequestPermissionsEnforcement>,
+    /// Authorization methods that may mint grants or sessions for this blueprint, within what the environment allows: `api_key`, `mcp`, `ema`, and `agent_registration`. Defaults to `api_key`, `mcp` and `ema`. An empty list allows none.
+    #[serde(skip_serializing_if = "Option::is_none", default)]
+    pub allowed_auth_methods: Option<Vec<AgentBlueprintsCreateRequestAllowedAuthMethods>>,
+    /// Permissions forming the ceiling on what sessions minted from this blueprint may do. Each slug must exist in the environment and may appear once.
     ///
     /// Defaults to `[]`.
     #[serde(skip_serializing_if = "Option::is_none", default)]
-    pub permissions: Option<Vec<String>>,
+    pub permissions: Option<Vec<AgentBlueprintsCreateRequestPermissionsOneOf>>,
     /// Who may mint sessions from this blueprint.
     ///
     /// Defaults to `{}`.

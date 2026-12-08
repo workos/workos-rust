@@ -19,7 +19,7 @@ pub struct AgentInstanceDeletedData {
     /// The organization membership the instance acts on behalf of; `null` for an autonomous instance.
     #[serde(skip_serializing_if = "Option::is_none", default)]
     pub organization_membership_id: Option<String>,
-    /// Whether the instance acts on behalf of a user (`delegated`) or as itself within an organization (`autonomous`).
+    /// Whether the instance acts on behalf of a user (`delegated`), as itself within an organization (`autonomous`), or for no user through an unclaimed agent registration (`anonymous`).
     #[serde(rename = "type")]
     pub type_: AgentInstanceDeletedDataType,
     /// The timestamp when the agent instance was created.

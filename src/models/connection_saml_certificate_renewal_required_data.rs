@@ -7,11 +7,11 @@ use crate::enums::*;
 use serde::{Deserialize, Serialize};
 /// The event payload.
 #[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct ConnectionSAMLCertificateRenewalRequiredData {
+pub struct ConnectionSamlCertificateRenewalRequiredData {
     /// The connection with the expiring certificate.
-    pub connection: ConnectionSAMLCertificateRenewalRequiredDataConnection,
+    pub connection: ConnectionSamlCertificateRenewalRequiredDataConnection,
     /// The SAML certificate details.
-    pub certificate: ConnectionSAMLCertificateRenewalRequiredDataCertificate,
+    pub certificate: ConnectionSamlCertificateRenewalRequiredDataCertificate,
     /// The number of days until the certificate expires.
     pub days_until_expiry: i64,
 }

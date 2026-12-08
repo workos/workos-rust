@@ -6,7 +6,7 @@ use super::*;
 use crate::enums::*;
 use serde::{Deserialize, Serialize};
 #[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct UpdateJWTTemplate {
+pub struct UpdateJwtTemplate {
     /// The JWT template content as a Liquid template string.
     pub content: String,
 }

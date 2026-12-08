@@ -142,7 +142,10 @@ impl<'a> ApiKeysApi<'a> {
         crate::pagination::auto_paginate_pages(move |after| {
             let organization_id = organization_id.clone();
             let mut params = params.clone();
-            params.after = after;
+            if after.is_some() {
+                params.before = None;
+                params.after = after;
+            }
             async move {
                 let page = self
                     .list_organization_api_keys(&organization_id, params)

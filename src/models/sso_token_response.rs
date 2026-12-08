@@ -6,7 +6,7 @@ use super::*;
 use crate::enums::*;
 use serde::{Deserialize, Serialize};
 #[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct SSOTokenResponse {
+pub struct SsoTokenResponse {
     /// The type of token issued.
     pub token_type: String,
     /// An access token that can be exchanged for a user profile. Access tokens are short-lived — see the `expires_in` field for the exact lifetime.
@@ -17,5 +17,5 @@ pub struct SSOTokenResponse {
     pub profile: Profile,
     /// OAuth tokens issued by the identity provider, if available.
     #[serde(skip_serializing_if = "Option::is_none", default)]
-    pub oauth_tokens: Option<SSOTokenResponseOAuthToken>,
+    pub oauth_tokens: Option<SsoTokenResponseOAuthToken>,
 }

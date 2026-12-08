@@ -6,8 +6,8 @@ use super::*;
 use crate::enums::*;
 use serde::{Deserialize, Serialize};
 #[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct SAMLIdpSigningCertificateList {
+pub struct SamlIdpSigningCertificateList {
     pub object: String,
     /// Every Identity Provider signing certificate on the Connection, including expired ones, oldest first.
-    pub data: Vec<SAMLIdpSigningCertificate>,
+    pub data: Vec<SamlIdpSigningCertificate>,
 }

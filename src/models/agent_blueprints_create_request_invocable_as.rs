@@ -8,7 +8,7 @@ use serde::{Deserialize, Serialize};
 /// How sessions may be minted from this blueprint.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct AgentBlueprintsCreateRequestInvocableAs {
-    /// Instance types that may be minted from this blueprint: `delegated` (a user-delegated session, minted with a user access token) and/or `autonomous` (a session acting as the agent itself, minted with an agent registration credential). Agent-delegated chaining and refreshes are checked against the type of the presenting instance. Defaults to both.
+    /// Instance types that may be minted from this blueprint: `delegated` (a user-delegated session, minted with a user access token) and/or `autonomous` (a session acting as the agent itself, minted with an agent registration credential), and/or `anonymous` (a session for no user, from an unclaimed agent registration). Agent-delegated chaining and refreshes are checked against the type of the presenting instance. Defaults to `delegated` and `autonomous`.
     ///
     /// Defaults to `["delegated","autonomous"]`.
     #[serde(skip_serializing_if = "Option::is_none", default)]

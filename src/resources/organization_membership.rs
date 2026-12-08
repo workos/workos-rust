@@ -213,7 +213,10 @@ impl<'a> OrganizationMembershipApi<'a> {
     ) -> impl futures_util::Stream<Item = Result<UserOrganizationMembership, Error>> + '_ {
         crate::pagination::auto_paginate_pages(move |after| {
             let mut params = params.clone();
-            params.after = after;
+            if after.is_some() {
+                params.before = None;
+                params.after = after;
+            }
             async move {
                 let page = self.list_organization_memberships(params).await?;
                 Ok((page.data, page.list_metadata.after))
@@ -427,7 +430,10 @@ impl<'a> OrganizationMembershipApi<'a> {
         crate::pagination::auto_paginate_pages(move |after| {
             let om_id = om_id.clone();
             let mut params = params.clone();
-            params.after = after;
+            if after.is_some() {
+                params.before = None;
+                params.after = after;
+            }
             async move {
                 let page = self
                     .list_organization_membership_groups(&om_id, params)

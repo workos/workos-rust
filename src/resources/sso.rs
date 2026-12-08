@@ -8,15 +8,15 @@ use crate::error::Error;
 use crate::models::*;
 use serde::Serialize;
 
-pub struct SSOApi<'a> {
+pub struct SsoApi<'a> {
     pub(crate) client: &'a Client,
 }
 
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 #[serde(untagged)]
 pub enum CreateProtocolOptions {
-    SAML {
-        saml_options: CreateConnectionSAMLOptions,
+    Saml {
+        saml_options: CreateConnectionSamlOptions,
     },
     Oidc {
         oidc_options: CreateConnectionOidcOptions,
@@ -26,8 +26,8 @@ pub enum CreateProtocolOptions {
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 #[serde(untagged)]
 pub enum PatchProtocolOptions {
-    SAML {
-        saml_options: PatchConnectionSAMLOptions,
+    Saml {
+        saml_options: PatchConnectionSamlOptions,
     },
     Oidc {
         oidc_options: PatchConnectionOidcOptions,
@@ -175,18 +175,18 @@ impl CreateConnectionParams {
 }
 
 #[derive(Debug, Clone, Serialize)]
-pub struct CreateConnectionSAMLIdpSigningCertParams {
+pub struct CreateConnectionSamlIdpSigningCertParams {
     /// Request body sent with this call.
     ///
     /// Required.
     #[serde(skip)]
-    pub body: CreateSAMLIdpSigningCertificate,
+    pub body: CreateSamlIdpSigningCertificate,
 }
 
-impl CreateConnectionSAMLIdpSigningCertParams {
-    /// Construct a new `CreateConnectionSAMLIdpSigningCertParams` with the required fields set.
+impl CreateConnectionSamlIdpSigningCertParams {
+    /// Construct a new `CreateConnectionSamlIdpSigningCertParams` with the required fields set.
     #[allow(deprecated)]
-    pub fn new(body: CreateSAMLIdpSigningCertificate) -> Self {
+    pub fn new(body: CreateSamlIdpSigningCertificate) -> Self {
         Self { body }
     }
 }
@@ -223,7 +223,7 @@ pub struct GetAuthorizationUrlParams {
     pub domain: Option<String>,
     /// Used to initiate OAuth authentication with various providers.
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub provider: Option<SSOProvider>,
+    pub provider: Option<SsoProvider>,
     /// Where to redirect the user after they complete the authentication process. You must use one of the redirect URIs configured via the [Redirects](https://dashboard.workos.com/redirects) page on the dashboard.
     ///
     /// Required.
@@ -298,13 +298,13 @@ pub struct AuthorizeLogoutParams {
     ///
     /// Required.
     #[serde(skip)]
-    pub body: SSOLogoutAuthorizeRequest,
+    pub body: SsoLogoutAuthorizeRequest,
 }
 
 impl AuthorizeLogoutParams {
     /// Construct a new `AuthorizeLogoutParams` with the required fields set.
     #[allow(deprecated)]
-    pub fn new(body: SSOLogoutAuthorizeRequest) -> Self {
+    pub fn new(body: SsoLogoutAuthorizeRequest) -> Self {
         Self { body }
     }
 }
@@ -326,7 +326,7 @@ impl GetProfileAndTokenParams {
     }
 }
 
-impl<'a> SSOApi<'a> {
+impl<'a> SsoApi<'a> {
     /// List Connections
     ///
     /// Get a list of all of your existing connections matching the criteria specified.
@@ -366,7 +366,10 @@ impl<'a> SSOApi<'a> {
     ) -> impl futures_util::Stream<Item = Result<Connection, Error>> + '_ {
         crate::pagination::auto_paginate_pages(move |after| {
             let mut params = params.clone();
-            params.after = after;
+            if after.is_some() {
+                params.before = None;
+                params.after = after;
+            }
             async move {
                 let page = self.list_connections(params).await?;
                 Ok((page.data, page.list_metadata.after))
@@ -403,7 +406,7 @@ impl<'a> SSOApi<'a> {
     pub async fn list_connection_saml_idp_signing_certs(
         &self,
         connection_id: &str,
-    ) -> Result<SAMLIdpSigningCertificateList, Error> {
+    ) -> Result<SamlIdpSigningCertificateList, Error> {
         self.list_connection_saml_idp_signing_certs_with_options(connection_id, None)
             .await
     }
@@ -413,7 +416,7 @@ impl<'a> SSOApi<'a> {
         &self,
         connection_id: &str,
         options: Option<&crate::RequestOptions>,
-    ) -> Result<SAMLIdpSigningCertificateList, Error> {
+    ) -> Result<SamlIdpSigningCertificateList, Error> {
         let connection_id = crate::client::path_segment(connection_id);
         let path = format!("/connections/{connection_id}/saml_idp_signing_certs");
         let method = http::Method::GET;
@@ -428,8 +431,8 @@ impl<'a> SSOApi<'a> {
     pub async fn create_connection_saml_idp_signing_cert(
         &self,
         connection_id: &str,
-        params: CreateConnectionSAMLIdpSigningCertParams,
-    ) -> Result<SAMLIdpSigningCertificate, Error> {
+        params: CreateConnectionSamlIdpSigningCertParams,
+    ) -> Result<SamlIdpSigningCertificate, Error> {
         self.create_connection_saml_idp_signing_cert_with_options(connection_id, params, None)
             .await
     }
@@ -438,9 +441,9 @@ impl<'a> SSOApi<'a> {
     pub async fn create_connection_saml_idp_signing_cert_with_options(
         &self,
         connection_id: &str,
-        params: CreateConnectionSAMLIdpSigningCertParams,
+        params: CreateConnectionSamlIdpSigningCertParams,
         options: Option<&crate::RequestOptions>,
-    ) -> Result<SAMLIdpSigningCertificate, Error> {
+    ) -> Result<SamlIdpSigningCertificate, Error> {
         let connection_id = crate::client::path_segment(connection_id);
         let path = format!("/connections/{connection_id}/saml_idp_signing_certs");
         let method = http::Method::POST;
@@ -487,7 +490,7 @@ impl<'a> SSOApi<'a> {
     pub async fn list_connection_saml_sp_encryption_certs(
         &self,
         connection_id: &str,
-    ) -> Result<SAMLSpEncryptionCertificateList, Error> {
+    ) -> Result<SamlSpEncryptionCertificateList, Error> {
         self.list_connection_saml_sp_encryption_certs_with_options(connection_id, None)
             .await
     }
@@ -497,7 +500,7 @@ impl<'a> SSOApi<'a> {
         &self,
         connection_id: &str,
         options: Option<&crate::RequestOptions>,
-    ) -> Result<SAMLSpEncryptionCertificateList, Error> {
+    ) -> Result<SamlSpEncryptionCertificateList, Error> {
         let connection_id = crate::client::path_segment(connection_id);
         let path = format!("/connections/{connection_id}/saml_sp_encryption_certs");
         let method = http::Method::GET;
@@ -512,7 +515,7 @@ impl<'a> SSOApi<'a> {
     pub async fn create_connection_saml_sp_encryption_cert(
         &self,
         connection_id: &str,
-    ) -> Result<SAMLSpEncryptionCertificate, Error> {
+    ) -> Result<SamlSpEncryptionCertificate, Error> {
         self.create_connection_saml_sp_encryption_cert_with_options(connection_id, None)
             .await
     }
@@ -522,7 +525,7 @@ impl<'a> SSOApi<'a> {
         &self,
         connection_id: &str,
         options: Option<&crate::RequestOptions>,
-    ) -> Result<SAMLSpEncryptionCertificate, Error> {
+    ) -> Result<SamlSpEncryptionCertificate, Error> {
         let connection_id = crate::client::path_segment(connection_id);
         let path = format!("/connections/{connection_id}/saml_sp_encryption_certs");
         let method = http::Method::POST;
@@ -570,7 +573,7 @@ impl<'a> SSOApi<'a> {
     pub async fn list_connection_saml_sp_signing_cert(
         &self,
         connection_id: &str,
-    ) -> Result<SAMLSpSigningCertificate, Error> {
+    ) -> Result<SamlSpSigningCertificate, Error> {
         self.list_connection_saml_sp_signing_cert_with_options(connection_id, None)
             .await
     }
@@ -580,7 +583,7 @@ impl<'a> SSOApi<'a> {
         &self,
         connection_id: &str,
         options: Option<&crate::RequestOptions>,
-    ) -> Result<SAMLSpSigningCertificate, Error> {
+    ) -> Result<SamlSpSigningCertificate, Error> {
         let connection_id = crate::client::path_segment(connection_id);
         let path = format!("/connections/{connection_id}/saml_sp_signing_cert");
         let method = http::Method::GET;
@@ -595,7 +598,7 @@ impl<'a> SSOApi<'a> {
     pub async fn create_connection_saml_sp_signing_cert(
         &self,
         connection_id: &str,
-    ) -> Result<SAMLSpSigningCertificate, Error> {
+    ) -> Result<SamlSpSigningCertificate, Error> {
         self.create_connection_saml_sp_signing_cert_with_options(connection_id, None)
             .await
     }
@@ -605,7 +608,7 @@ impl<'a> SSOApi<'a> {
         &self,
         connection_id: &str,
         options: Option<&crate::RequestOptions>,
-    ) -> Result<SAMLSpSigningCertificate, Error> {
+    ) -> Result<SamlSpSigningCertificate, Error> {
         let connection_id = crate::client::path_segment(connection_id);
         let path = format!("/connections/{connection_id}/saml_sp_signing_cert");
         let method = http::Method::POST;
@@ -767,7 +770,7 @@ impl<'a> SSOApi<'a> {
     pub async fn authorize_logout(
         &self,
         params: AuthorizeLogoutParams,
-    ) -> Result<SSOLogoutAuthorizeResponse, Error> {
+    ) -> Result<SsoLogoutAuthorizeResponse, Error> {
         self.authorize_logout_with_options(params, None).await
     }
 
@@ -776,7 +779,7 @@ impl<'a> SSOApi<'a> {
         &self,
         params: AuthorizeLogoutParams,
         options: Option<&crate::RequestOptions>,
-    ) -> Result<SSOLogoutAuthorizeResponse, Error> {
+    ) -> Result<SsoLogoutAuthorizeResponse, Error> {
         let path = "/sso/logout/authorize".to_string();
         let method = http::Method::POST;
         self.client
@@ -818,7 +821,7 @@ impl<'a> SSOApi<'a> {
     pub async fn get_profile_and_token(
         &self,
         params: GetProfileAndTokenParams,
-    ) -> Result<SSOTokenResponse, Error> {
+    ) -> Result<SsoTokenResponse, Error> {
         self.get_profile_and_token_with_options(params, None).await
     }
 
@@ -827,7 +830,7 @@ impl<'a> SSOApi<'a> {
         &self,
         params: GetProfileAndTokenParams,
         options: Option<&crate::RequestOptions>,
-    ) -> Result<SSOTokenResponse, Error> {
+    ) -> Result<SsoTokenResponse, Error> {
         let path = "/sso/token".to_string();
         let method = http::Method::POST;
         self.client

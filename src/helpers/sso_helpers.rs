@@ -154,7 +154,7 @@ impl<'a> SsoHelper<'a> {
     pub async fn pkce_code_exchange(
         &self,
         params: SsoPkceCodeExchangeParams,
-    ) -> Result<crate::models::SSOTokenResponse, Error> {
+    ) -> Result<crate::models::SsoTokenResponse, Error> {
         let client_secret = self.client.client_secret("pkce_code_exchange")?;
         let body = SsoTokenBody {
             grant_type: "authorization_code",
@@ -172,7 +172,7 @@ impl<'a> SsoHelper<'a> {
     /// redirect URL.
     pub async fn logout_url(&self, params: SsoLogoutUrlParams) -> Result<String, Error> {
         let body = serde_json::json!({ "profile_id": params.session_id });
-        let resp: crate::models::SSOLogoutAuthorizeResponse = self
+        let resp: crate::models::SsoLogoutAuthorizeResponse = self
             .client
             .request_json(http::Method::POST, "/sso/logout/authorize", &body)
             .await?;

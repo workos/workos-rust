@@ -195,7 +195,10 @@ impl<'a> GroupsApi<'a> {
         crate::pagination::auto_paginate_pages(move |after| {
             let organization_id = organization_id.clone();
             let mut params = params.clone();
-            params.after = after;
+            if after.is_some() {
+                params.before = None;
+                params.after = after;
+            }
             async move {
                 let page = self
                     .list_organization_groups(&organization_id, params)
@@ -377,7 +380,10 @@ impl<'a> GroupsApi<'a> {
             let organization_id = organization_id.clone();
             let group_id = group_id.clone();
             let mut params = params.clone();
-            params.after = after;
+            if after.is_some() {
+                params.before = None;
+                params.after = after;
+            }
             async move {
                 let page = self
                     .list_group_organization_memberships(&organization_id, &group_id, params)

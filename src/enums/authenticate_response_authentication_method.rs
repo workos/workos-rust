@@ -7,7 +7,7 @@ use std::str::FromStr;
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 #[non_exhaustive]
 pub enum AuthenticateResponseAuthenticationMethod {
-    SSO,
+    Sso,
     Password,
     Passkey,
     AppleOAuth,
@@ -41,7 +41,7 @@ impl AuthenticateResponseAuthenticationMethod {
     #[allow(deprecated)]
     pub fn as_str(&self) -> &str {
         match self {
-            Self::SSO => "SSO",
+            Self::Sso => "SSO",
             Self::Password => "Password",
             Self::Passkey => "Passkey",
             Self::AppleOAuth => "AppleOAuth",
@@ -84,7 +84,7 @@ impl FromStr for AuthenticateResponseAuthenticationMethod {
     #[allow(deprecated)]
     fn from_str(s: &str) -> Result<Self, Self::Err> {
         Ok(match s {
-            "SSO" => Self::SSO,
+            "SSO" => Self::Sso,
             "Password" => Self::Password,
             "Passkey" => Self::Passkey,
             "AppleOAuth" => Self::AppleOAuth,

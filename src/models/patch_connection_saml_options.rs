@@ -6,7 +6,7 @@ use super::*;
 use crate::enums::*;
 use serde::{Deserialize, Serialize};
 #[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct PatchConnectionSAMLOptions {
+pub struct PatchConnectionSamlOptions {
     /// The Identity Provider metadata URL. When provided, the IdP fields and signing certificates are re-imported from the metadata document, replacing the current set. Mutually exclusive with the manual IdP fields. Set to `null` to stop tracking a metadata URL.
     #[serde(skip_serializing_if = "Option::is_none", default)]
     pub idp_metadata_url: Option<String>,

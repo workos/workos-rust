@@ -15,7 +15,7 @@ pub enum SessionCreatedDataAuthMethod {
     OAuth,
     Passkey,
     Password,
-    SSO,
+    Sso,
     Unknown,
     /// Wire value not recognized by this SDK version. The original
     /// string is preserved verbatim. WorkOS may add new enum values
@@ -38,7 +38,7 @@ impl SessionCreatedDataAuthMethod {
             Self::OAuth => "oauth",
             Self::Passkey => "passkey",
             Self::Password => "password",
-            Self::SSO => "sso",
+            Self::Sso => "sso",
             Self::Unknown => "unknown",
             Self::Unrecognized(s) => s.as_str(),
         }
@@ -70,7 +70,7 @@ impl FromStr for SessionCreatedDataAuthMethod {
             "oauth" => Self::OAuth,
             "passkey" => Self::Passkey,
             "password" => Self::Password,
-            "sso" => Self::SSO,
+            "sso" => Self::Sso,
             "unknown" => Self::Unknown,
             other => Self::Unrecognized(other.to_string()),
         })

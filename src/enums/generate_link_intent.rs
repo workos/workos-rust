@@ -7,7 +7,7 @@ use std::str::FromStr;
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 #[non_exhaustive]
 pub enum GenerateLinkIntent {
-    SSO,
+    Sso,
     Dsync,
     AuditLogs,
     LogStreams,
@@ -27,7 +27,7 @@ impl GenerateLinkIntent {
     #[allow(deprecated)]
     pub fn as_str(&self) -> &str {
         match self {
-            Self::SSO => "sso",
+            Self::Sso => "sso",
             Self::Dsync => "dsync",
             Self::AuditLogs => "audit_logs",
             Self::LogStreams => "log_streams",
@@ -56,7 +56,7 @@ impl FromStr for GenerateLinkIntent {
     #[allow(deprecated)]
     fn from_str(s: &str) -> Result<Self, Self::Err> {
         Ok(match s {
-            "sso" => Self::SSO,
+            "sso" => Self::Sso,
             "dsync" => Self::Dsync,
             "audit_logs" => Self::AuditLogs,
             "log_streams" => Self::LogStreams,

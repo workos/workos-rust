@@ -7,7 +7,7 @@ use crate::enums::*;
 use serde::{Deserialize, Serialize};
 /// The event payload.
 #[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct AuthenticationSSOTimedOutData {
+pub struct AuthenticationSsoTimedOutData {
     #[serde(rename = "type")]
     pub type_: String,
     pub status: String,
@@ -24,7 +24,7 @@ pub struct AuthenticationSSOTimedOutData {
     #[serde(skip_serializing_if = "Option::is_none", default)]
     pub email: Option<String>,
     /// SSO connection details.
-    pub sso: AuthenticationSSOTimedOutDataSSO,
+    pub sso: AuthenticationSsoTimedOutDataSso,
     /// Details about the authentication error.
-    pub error: AuthenticationSSOTimedOutDataError,
+    pub error: AuthenticationSsoTimedOutDataError,
 }

@@ -336,6 +336,7 @@ The SDK includes hand-maintained helpers for:
 - AuthKit and SSO URL builders, PKCE flows, token exchange, logout, and device authorization.
 - Webhook signature verification.
 - Sealed session cookies.
+- Session cookie helpers that keep one sealed session in more than one cookie.
 - JWKS fetching and URL construction.
 - Vault key-value operations and optional local AES-GCM encryption.
 - Public PKCE-only clients for browser or mobile flows that must not hold an API key.

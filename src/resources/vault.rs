@@ -13,6 +13,36 @@ pub struct VaultApi<'a> {
 }
 
 #[derive(Debug, Clone, Serialize)]
+pub struct ListKeysParams {
+    /// Upper limit on the number of keys to return.
+    ///
+    /// Defaults to `10`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub limit: Option<i64>,
+    /// Cursor for the previous page of results.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub before: Option<String>,
+    /// Cursor for the next page of results.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub after: Option<String>,
+    /// JSON array of key context filters. Each filter has a `key` of `context_key`, `context_value` or `search` (either one) and a `value` to match, case-insensitively and in part. Values can contain only letters, numbers, `/`, `_` and `-`. Filters with different keys must all match; filters with the same key match if any of them does.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub search: Option<String>,
+}
+
+impl Default for ListKeysParams {
+    #[allow(deprecated)]
+    fn default() -> Self {
+        Self {
+            limit: Some(10),
+            before: Default::default(),
+            after: Default::default(),
+            search: Default::default(),
+        }
+    }
+}
+
+#[derive(Debug, Clone, Serialize)]
 pub struct CreateDataKeyParams {
     /// Request body sent with this call.
     ///
@@ -47,6 +77,23 @@ impl CreateDecryptParams {
 }
 
 #[derive(Debug, Clone, Serialize)]
+pub struct UpdateMetadataParams {
+    /// Request body sent with this call.
+    ///
+    /// Required.
+    #[serde(skip)]
+    pub body: VaultKeyMetadataRequest,
+}
+
+impl UpdateMetadataParams {
+    /// Construct a new `UpdateMetadataParams` with the required fields set.
+    #[allow(deprecated)]
+    pub fn new(body: VaultKeyMetadataRequest) -> Self {
+        Self { body }
+    }
+}
+
+#[derive(Debug, Clone, Serialize)]
 pub struct CreateRekeyParams {
     /// Request body sent with this call.
     ///
@@ -59,6 +106,23 @@ impl CreateRekeyParams {
     /// Construct a new `CreateRekeyParams` with the required fields set.
     #[allow(deprecated)]
     pub fn new(body: RekeyRequest) -> Self {
+        Self { body }
+    }
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct UpdateKeyParams {
+    /// Request body sent with this call.
+    ///
+    /// Required.
+    #[serde(skip)]
+    pub body: UpdateVaultKeyRequest,
+}
+
+impl UpdateKeyParams {
+    /// Construct a new `UpdateKeyParams` with the required fields set.
+    #[allow(deprecated)]
+    pub fn new(body: UpdateVaultKeyRequest) -> Self {
         Self { body }
     }
 }
@@ -144,6 +208,53 @@ pub struct DeleteKvParams {
 }
 
 impl<'a> VaultApi<'a> {
+    /// List keys
+    ///
+    /// List the encryption keys in the environment with cursor-based pagination.
+    pub async fn list_keys(&self, params: ListKeysParams) -> Result<VaultKeyListResponse, Error> {
+        self.list_keys_with_options(params, None).await
+    }
+
+    /// Variant of [`Self::list_keys`] that accepts per-request [`crate::RequestOptions`].
+    pub async fn list_keys_with_options(
+        &self,
+        params: ListKeysParams,
+        options: Option<&crate::RequestOptions>,
+    ) -> Result<VaultKeyListResponse, Error> {
+        let path = "/vault/v1/keys".to_string();
+        let method = http::Method::GET;
+        self.client
+            .request_with_query_opts(method, &path, &params, options)
+            .await
+    }
+
+    /// Returns an async [`futures_util::Stream`] that yields every `VaultKeySummary`
+    /// across all pages, advancing the `after` cursor under the hood.
+    ///
+    /// ```ignore
+    /// use futures_util::TryStreamExt;
+    /// let all: Vec<VaultKeySummary> = self
+    ///     .list_keys_auto_paging(params)
+    ///     .try_collect()
+    ///     .await?;
+    /// ```
+    pub fn list_keys_auto_paging(
+        &self,
+        params: ListKeysParams,
+    ) -> impl futures_util::Stream<Item = Result<VaultKeySummary, Error>> + '_ {
+        crate::pagination::auto_paginate_pages(move |after| {
+            let mut params = params.clone();
+            if after.is_some() {
+                params.before = None;
+                params.after = after;
+            }
+            async move {
+                let page = self.list_keys(params).await?;
+                Ok((page.data, page.list_metadata.after))
+            }
+        })
+    }
+
     /// Create a data key
     ///
     /// Generate an isolated encryption key for local encryption operations.
@@ -190,6 +301,29 @@ impl<'a> VaultApi<'a> {
             .await
     }
 
+    /// Get keys by context
+    ///
+    /// Look up the keys for a key context. Each key-value pair in `key_context` is looked up on its own and returns the key Vault uses for that pair. The response maps the ID of each key found to its metadata, in the same shape as getting a single key. Pairs with no key are left out, so the response is an empty object when none of them has a key. This request only reads keys; it never creates one.
+    pub async fn update_metadata(
+        &self,
+        params: UpdateMetadataParams,
+    ) -> Result<VaultKeyMetadataResponse, Error> {
+        self.update_metadata_with_options(params, None).await
+    }
+
+    /// Variant of [`Self::update_metadata`] that accepts per-request [`crate::RequestOptions`].
+    pub async fn update_metadata_with_options(
+        &self,
+        params: UpdateMetadataParams,
+        options: Option<&crate::RequestOptions>,
+    ) -> Result<VaultKeyMetadataResponse, Error> {
+        let path = "/vault/v1/keys/metadata".to_string();
+        let method = http::Method::PUT;
+        self.client
+            .request_with_body_opts(method, &path, &params, Some(&params.body), options)
+            .await
+    }
+
     /// Re-encrypt a data key
     ///
     /// Decrypt an existing data key and re-encrypt it under a new key context.
@@ -210,6 +344,74 @@ impl<'a> VaultApi<'a> {
         let method = http::Method::POST;
         self.client
             .request_with_body_opts(method, &path, &params, Some(&params.body), options)
+            .await
+    }
+
+    /// Get a key
+    ///
+    /// Fetch the metadata of an encryption key.
+    pub async fn get_key(&self, id: &str) -> Result<VaultKey, Error> {
+        self.get_key_with_options(id, None).await
+    }
+
+    /// Variant of [`Self::get_key`] that accepts per-request [`crate::RequestOptions`].
+    pub async fn get_key_with_options(
+        &self,
+        id: &str,
+        options: Option<&crate::RequestOptions>,
+    ) -> Result<VaultKey, Error> {
+        let id = crate::client::path_segment(id);
+        let path = format!("/vault/v1/keys/{id}");
+        let method = http::Method::GET;
+        self.client
+            .request_with_query_opts(method, &path, &(), options)
+            .await
+    }
+
+    /// Update a key's rotation period
+    ///
+    /// Set how often a key is automatically rotated. Automatic rotation is enabled if it isn't already.
+    pub async fn update_key(
+        &self,
+        id: &str,
+        params: UpdateKeyParams,
+    ) -> Result<UpdateVaultKeyResponse, Error> {
+        self.update_key_with_options(id, params, None).await
+    }
+
+    /// Variant of [`Self::update_key`] that accepts per-request [`crate::RequestOptions`].
+    pub async fn update_key_with_options(
+        &self,
+        id: &str,
+        params: UpdateKeyParams,
+        options: Option<&crate::RequestOptions>,
+    ) -> Result<UpdateVaultKeyResponse, Error> {
+        let id = crate::client::path_segment(id);
+        let path = format!("/vault/v1/keys/{id}");
+        let method = http::Method::PUT;
+        self.client
+            .request_with_body_opts(method, &path, &params, Some(&params.body), options)
+            .await
+    }
+
+    /// Delete a key
+    ///
+    /// Schedule a key managed by WorkOS Vault for deletion. The key stops working as soon as the deletion is scheduled, so it can no longer create or decrypt data keys. Its key material is destroyed after a waiting period of at least 7 days, on the `scheduled_deletion` date in the response. The key counts toward the environment's unique key limit until it is destroyed. Deleting a key that is already scheduled for deletion returns its existing deletion date. A scheduled deletion can't be canceled through the API.
+    pub async fn delete_key(&self, id: &str) -> Result<DeleteVaultKeyResponse, Error> {
+        self.delete_key_with_options(id, None).await
+    }
+
+    /// Variant of [`Self::delete_key`] that accepts per-request [`crate::RequestOptions`].
+    pub async fn delete_key_with_options(
+        &self,
+        id: &str,
+        options: Option<&crate::RequestOptions>,
+    ) -> Result<DeleteVaultKeyResponse, Error> {
+        let id = crate::client::path_segment(id);
+        let path = format!("/vault/v1/keys/{id}");
+        let method = http::Method::DELETE;
+        self.client
+            .request_with_query_opts(method, &path, &(), options)
             .await
     }
 
@@ -249,7 +451,10 @@ impl<'a> VaultApi<'a> {
     ) -> impl futures_util::Stream<Item = Result<ObjectSummary, Error>> + '_ {
         crate::pagination::auto_paginate_pages(move |after| {
             let mut params = params.clone();
-            params.after = after;
+            if after.is_some() {
+                params.before = None;
+                params.after = after;
+            }
             async move {
                 let page = self.list_kv(params).await?;
                 Ok((page.data, page.list_metadata.after))

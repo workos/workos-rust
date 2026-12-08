@@ -3,8 +3,12 @@
 //!
 //! - Seal/unseal: AES-256-GCM with a 32-byte key derived from a 64-char hex
 //!   password. Nonce is prepended to ciphertext, then base64-encoded.
-//! - Authenticate: verifies the access token's RS256 signature against the
-//!   client's environment JWKS, then validates expiration and identity binding.
+//! - Authenticate: verifies the signature of the access token against the
+//!   client's environment JWKS, then validates expiration and identity
+//!   binding. The SDK has no list of signature algorithms. The key that the
+//!   JWKS publishes for the `kid` of the token decides the algorithm. The
+//!   JWT library verifies the signature only with a key of the correct type.
+//!   An unsigned token and a token with a MAC algorithm never verify.
 //!   Offline verification does not detect revocation before token expiration.
 //! - Refresh: trades the refresh token at `/user_management/authenticate`
 //!   and re-seals the new session.
@@ -14,11 +18,13 @@ use std::time::{SystemTime, UNIX_EPOCH};
 use aws_lc_rs::aead::{AES_256_GCM, Aad, LessSafeKey, NONCE_LEN, Nonce, UnboundKey};
 use base64::Engine;
 use base64::engine::general_purpose::{STANDARD as B64_STANDARD, URL_SAFE_NO_PAD};
-use jsonwebtoken::{Algorithm, DecodingKey, Validation, decode, decode_header};
+use jsonwebtoken::jwk::{AlgorithmParameters, EllipticCurve};
+use jsonwebtoken::{AlgorithmFamily, DecodingKey, Validation, decode, decode_header};
 use serde::{Deserialize, Serialize};
 
 use crate::client::Client;
 use crate::error::Error;
+use crate::helpers::jwks::Jwk;
 use crate::helpers::util::random_bytes;
 use crate::models::{AuthenticateResponseImpersonator, User};
 use crate::secret::SecretString;
@@ -223,7 +229,16 @@ impl<'a> SessionManager<'a> {
             .filter(|c| !c.client_id().is_empty())
             .ok_or_else(invalid)?;
         let header = decode_header(token).map_err(|_| invalid())?;
-        if header.alg != Algorithm::RS256 {
+        // RFC 7515 section 4.1.11: a `crit` header lists extensions that the
+        // verifier must understand. The SDK understands no extension.
+        if has_crit_header(token) {
+            return Err(invalid());
+        }
+        // The SDK has no list of signature algorithms. The JWT library reads
+        // the `alg` of the token, and the key that the JWKS publishes decides
+        // if the token can verify. A verification key is never symmetric, so
+        // a MAC algorithm of the library stops here, before the JWKS request.
+        if AlgorithmFamily::Hmac.algorithms().contains(&header.alg) {
             return Err(invalid());
         }
         let kid = header
@@ -233,17 +248,32 @@ impl<'a> SessionManager<'a> {
         let jwks = client.session_jwks();
         let mut set = jwks.fetch().await?;
         if !set.keys.iter().any(|key| key.kid.as_deref() == Some(&kid)) {
-            // A new signing key may have appeared since the cached fetch.
+            // A new signing key may have appeared since the cached fetch. The
+            // helper limits how frequently an unknown `kid` starts a refresh.
             set = jwks.refresh_if_unchanged(Some(&set)).await?;
         }
+        // The key must have the `kid` of the token. The JWT library must also
+        // accept the algorithm of the token for the type of the key. Thus a
+        // token cannot use an EC key with an RSA algorithm, or the reverse. An
+        // RSA key and an EC key can share a `kid`: each algorithm then selects
+        // its own key. An entry with a different `kid` or key type, and an
+        // entry that gives no verification key, have no effect.
         let mut matching = set
             .keys
             .iter()
-            .filter(|key| key.kid.as_deref() == Some(&kid));
-        let key = matching.next().ok_or_else(invalid)?;
+            .filter(|key| key.kid.as_deref() == Some(&kid))
+            .filter_map(|key| Some((key, verification_key(key)?)))
+            .filter(|(_, decoding_key)| decoding_key.family().algorithms().contains(&header.alg));
+        let (key, decoding_key) = matching.next().ok_or_else(invalid)?;
+        // Two keys with the same `kid` and key type are ambiguous. The JWT
+        // library does not read the `alg` and `use` members of a key. If the
+        // key has an `alg` member, the token must have the same `alg`. The
+        // library reads the two names, and the names are case-sensitive.
         if matching.next().is_some()
-            || key.kty.as_deref() != Some("RSA")
-            || key.alg.as_deref().is_some_and(|alg| alg != "RS256")
+            || key
+                .alg
+                .as_deref()
+                .is_some_and(|alg| alg.parse().ok() != Some(header.alg))
             || key.use_.as_deref().is_some_and(|usage| usage != "sig")
         {
             return Err(invalid());
@@ -254,9 +284,10 @@ impl<'a> SessionManager<'a> {
                 return Err(invalid());
             }
         }
-        let jwk = serde_json::from_value(serde_json::to_value(key)?).map_err(|_| invalid())?;
-        let decoding_key = DecodingKey::from_jwk(&jwk).map_err(|_| invalid())?;
-        let mut validation = Validation::new(Algorithm::RS256);
+        // The algorithm comes from the token, and the selected key decides
+        // if it verifies. The JWT library accepts an ECDSA signature only in
+        // the JWS form: `r || s`, with the exact size for the curve.
+        let mut validation = Validation::new(header.alg);
         validation.set_required_spec_claims(&["exp", "sub"]);
         // Expiration is checked only after signature verification so a genuinely
         // expired token can signal refresh. Preserve strict, zero-leeway expiry.
@@ -403,6 +434,63 @@ impl<'a> SessionManager<'a> {
         }
         Ok(url.into())
     }
+}
+
+/// Returns `false` only when the protected header of `token` is a JSON object
+/// that has no `crit` member.
+fn has_crit_header(token: &str) -> bool {
+    let header = token.split('.').next().unwrap_or_default();
+    URL_SAFE_NO_PAD
+        .decode(header)
+        .ok()
+        .and_then(|json| {
+            serde_json::from_slice::<serde_json::Map<String, serde_json::Value>>(&json).ok()
+        })
+        .is_none_or(|header| header.contains_key("crit"))
+}
+
+/// Builds the verification key from one JWKS entry. The JWT library reads the
+/// key type, the curve and the key material of the entry. An entry that the
+/// library cannot read gives `None`. The library does not make the checks
+/// below, so an entry that fails one of them also gives `None`.
+fn verification_key(key: &Jwk) -> Option<DecodingKey> {
+    let algorithm: AlgorithmParameters =
+        serde_json::from_value(serde_json::to_value(key).ok()?).ok()?;
+    // RFC 7518 section 6.2.1 and RFC 8037 section 2: a coordinate has the
+    // full size of the curve that `crv` names. The size binds the curve name
+    // to the key. The library verifies an algorithm only with a key of the
+    // size of its curve.
+    let full_size = |coordinate: &str, curve: &EllipticCurve| {
+        let len = match curve {
+            EllipticCurve::P256 | EllipticCurve::Ed25519 => 32,
+            EllipticCurve::P384 => 48,
+            EllipticCurve::P521 => 66,
+        };
+        URL_SAFE_NO_PAD
+            .decode(coordinate)
+            .is_ok_and(|bytes| bytes.len() == len)
+    };
+    // The curve must also be a curve of the key type. A key type with no
+    // curve has no check here.
+    let curve_fits = match &algorithm {
+        AlgorithmParameters::EllipticCurve(ec) => {
+            ec.curve != EllipticCurve::Ed25519
+                && full_size(&ec.x, &ec.curve)
+                && full_size(&ec.y, &ec.curve)
+        }
+        AlgorithmParameters::OctetKeyPair(okp) => {
+            okp.curve == EllipticCurve::Ed25519 && full_size(&okp.x, &okp.curve)
+        }
+        _ => true,
+    };
+    let jwk = jsonwebtoken::jwk::Jwk {
+        common: Default::default(),
+        algorithm,
+    };
+    let decoding_key = DecodingKey::from_jwk(&jwk).ok()?;
+    // A symmetric key is never a verification key. The library gives an
+    // `oct` entry the family of its MAC algorithms.
+    (curve_fits && decoding_key.family() != AlgorithmFamily::Hmac).then_some(decoding_key)
 }
 
 /// Convenience: unseal + authenticate without constructing a manager.
@@ -621,5 +709,20 @@ mod tests {
         assert!(!state.authenticated);
         assert!(!state.needs_refresh);
         assert_eq!(state.reason, "invalid_jwt");
+    }
+
+    #[test]
+    fn symmetric_key_is_never_a_verification_key() {
+        let entry = serde_json::json!({"kty":"oct", "kid":"k", "k":"c2VjcmV0"});
+        // The JWT library reads an `oct` entry as a MAC key.
+        let library_jwk = serde_json::from_value(entry.clone()).unwrap();
+        let library_key = DecodingKey::from_jwk(&library_jwk).unwrap();
+        assert_eq!(library_key.family(), AlgorithmFamily::Hmac);
+        assert!(verification_key(&serde_json::from_value(entry).unwrap()).is_none());
+
+        // An asymmetric public key gives a verification key of its type.
+        let entry = serde_json::json!({"kty":"RSA", "kid":"k", "n":"AQAB", "e":"AQAB"});
+        let key = verification_key(&serde_json::from_value(entry).unwrap()).unwrap();
+        assert_eq!(key.family(), AlgorithmFamily::Rsa);
     }
 }

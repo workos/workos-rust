@@ -18,7 +18,7 @@ pub struct AgentInstance {
     /// The organization membership of the delegating user; `null` for autonomous instances.
     #[serde(skip_serializing_if = "Option::is_none", default)]
     pub organization_membership_id: Option<String>,
-    /// Whether the instance acts on behalf of a specific user (`delegated`) or as itself (`autonomous`).
+    /// Whether the instance acts on behalf of a specific user (`delegated`), as itself (`autonomous`), or for no user through an unclaimed agent registration (`anonymous`).
     #[serde(rename = "type")]
     pub type_: AgentInstanceType,
     /// Timestamp when the agent instance was created.

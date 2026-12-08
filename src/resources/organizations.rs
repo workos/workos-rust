@@ -193,7 +193,10 @@ impl<'a> OrganizationsApi<'a> {
     ) -> impl futures_util::Stream<Item = Result<Organization, Error>> + '_ {
         crate::pagination::auto_paginate_pages(move |after| {
             let mut params = params.clone();
-            params.after = after;
+            if after.is_some() {
+                params.before = None;
+                params.after = after;
+            }
             async move {
                 let page = self.list_organizations(params).await?;
                 Ok((page.data, page.list_metadata.after))
@@ -391,7 +394,10 @@ impl<'a> OrganizationsApi<'a> {
         crate::pagination::auto_paginate_pages(move |after| {
             let organization_id = organization_id.clone();
             let mut params = params.clone();
-            params.after = after;
+            if after.is_some() {
+                params.before = None;
+                params.after = after;
+            }
             async move {
                 let page = self
                     .list_authorized_applications(&organization_id, params)

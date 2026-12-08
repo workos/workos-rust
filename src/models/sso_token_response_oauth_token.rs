@@ -7,7 +7,7 @@ use crate::enums::*;
 use serde::{Deserialize, Serialize};
 /// OAuth tokens issued by the identity provider, if available.
 #[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct SSOTokenResponseOAuthToken {
+pub struct SsoTokenResponseOAuthToken {
     /// The OAuth provider used for authentication.
     pub provider: String,
     /// The refresh token from the OAuth provider.

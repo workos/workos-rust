@@ -6,7 +6,7 @@ use super::*;
 use crate::enums::*;
 use serde::{Deserialize, Serialize};
 #[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct SAMLSpSigningCertificate {
+pub struct SamlSpSigningCertificate {
     /// Distinguishes the SAML Service Provider signing certificate object.
     pub object: String,
     /// Unique identifier for the Service Provider signing key pair. WorkOS holds the corresponding private key, which is never exposed.

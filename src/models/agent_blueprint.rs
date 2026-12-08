@@ -16,8 +16,15 @@ pub struct AgentBlueprint {
     /// Human-readable description of the agent blueprint.
     #[serde(skip_serializing_if = "Option::is_none", default)]
     pub description: Option<String>,
-    /// Permission slugs forming the ceiling on what sessions minted from this blueprint may do.
+    /// How delegated access token permissions are derived: `rbac` keeps only the permissions the user's current roles still hold, `static` keeps every delegated permission regardless of the user's roles.
+    pub permissions_enforcement: AgentBlueprintPermissionsEnforcement,
+    /// Authorization methods that may mint grants or sessions for this blueprint, within what the environment allows: `api_key`, `mcp`, `ema`, and/or `agent_registration`.
+    pub allowed_auth_methods: Vec<AgentBlueprintAllowedAuthMethods>,
+    /// Deprecated: use `scoped_permissions`. Slugs of every permission in the ceiling, across all instance types.
+    #[deprecated(note = "Deprecated. use `scoped_permissions`.")]
     pub permissions: Vec<String>,
+    /// Permissions forming the ceiling on what sessions minted from this blueprint may do, with the instance types that receive each one.
+    pub scoped_permissions: Vec<AgentBlueprintScopedPermission>,
     /// Who may mint sessions from this blueprint.
     pub invocable_by: AgentBlueprintInvocableBy,
     /// How sessions may be minted from this blueprint.

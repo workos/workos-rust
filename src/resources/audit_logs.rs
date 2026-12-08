@@ -260,7 +260,10 @@ impl<'a> AuditLogsApi<'a> {
     ) -> impl futures_util::Stream<Item = Result<AuditLogAction, Error>> + '_ {
         crate::pagination::auto_paginate_pages(move |after| {
             let mut params = params.clone();
-            params.after = after;
+            if after.is_some() {
+                params.before = None;
+                params.after = after;
+            }
             async move {
                 let page = self.list_actions(params).await?;
                 Ok((page.data, page.list_metadata.after))
@@ -314,7 +317,10 @@ impl<'a> AuditLogsApi<'a> {
         crate::pagination::auto_paginate_pages(move |after| {
             let action_name = action_name.clone();
             let mut params = params.clone();
-            params.after = after;
+            if after.is_some() {
+                params.before = None;
+                params.after = after;
+            }
             async move {
                 let page = self.list_action_schemas(&action_name, params).await?;
                 Ok((page.data, page.list_metadata.after))
