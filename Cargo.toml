@@ -52,7 +52,7 @@ base64 = "0.22"
 url = "2.5"
 hex = "0.4"
 aws-lc-rs = "1"
-jsonwebtoken = { version = "=10.3.0", default-features = false, features = ["aws_lc_rs"] }
+jsonwebtoken = { version = "=10.4.0", default-features = false, features = ["aws_lc_rs"] }
 
 [dev-dependencies]
 wiremock = "0.6"
