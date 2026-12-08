@@ -183,7 +183,6 @@
     "src/enums/pipe_connected_account_connection_role.rs",
     "src/enums/pipe_connected_account_state.rs",
     "src/enums/pipes_ownership.rs",
-    "src/enums/pipes_provider_ownership.rs",
     "src/enums/profile_connection_type.rs",
     "src/enums/protected_resource_kind.rs",
     "src/enums/protected_resource_permission_kind.rs",
@@ -2636,118 +2635,6 @@
       "sdkMethod": "get_profile_and_token",
       "service": "sso"
     },
-    "GET /data-integrations": {
-      "sdkMethod": "list_data_integrations",
-      "service": "pipes"
-    },
-    "POST /data-integrations": {
-      "sdkMethod": "create_data_integration",
-      "service": "pipes"
-    },
-    "POST /data-integrations/finish": {
-      "sdkMethod": "finish_connection",
-      "service": "pipes"
-    },
-    "GET /data-integrations/{slug}": {
-      "sdkMethod": "get_data_integration",
-      "service": "pipes"
-    },
-    "PUT /data-integrations/{slug}": {
-      "sdkMethod": "update_data_integration",
-      "service": "pipes"
-    },
-    "DELETE /data-integrations/{slug}": {
-      "sdkMethod": "delete_data_integration",
-      "service": "pipes"
-    },
-    "POST /data-integrations/{slug}/api-key": {
-      "sdkMethod": "create_data_integration_api_key",
-      "service": "pipes"
-    },
-    "PUT /data-integrations/{slug}/api-key": {
-      "sdkMethod": "update_data_integration_api_key",
-      "service": "pipes"
-    },
-    "POST /data-integrations/{slug}/authorize": {
-      "sdkMethod": "authorize_data_integration",
-      "service": "pipes"
-    },
-    "POST /data-integrations/{slug}/client-credentials": {
-      "sdkMethod": "create_data_integration_client_credential",
-      "service": "pipes"
-    },
-    "PUT /data-integrations/{slug}/client-credentials": {
-      "sdkMethod": "update_data_integration_client_credentials",
-      "service": "pipes"
-    },
-    "POST /data-integrations/{slug}/credentials": {
-      "sdkMethod": "create_data_integration_credential",
-      "service": "pipes"
-    },
-    "GET /data-integrations/{slug}/organization": {
-      "sdkMethod": "list_data_integration_organization",
-      "service": "pipes"
-    },
-    "PUT /data-integrations/{slug}/organization": {
-      "sdkMethod": "update_data_integration_organization",
-      "service": "pipes"
-    },
-    "DELETE /data-integrations/{slug}/organization": {
-      "sdkMethod": "delete_data_integration_organization",
-      "service": "pipes"
-    },
-    "POST /data-integrations/{provider}/token": {
-      "sdkMethod": "get_access_token",
-      "service": "pipes"
-    },
-    "GET /organizations/{organizationId}/data_integration_configurations": {
-      "sdkMethod": "list_organization_data_integration_configurations",
-      "service": "pipes"
-    },
-    "PUT /organizations/{organizationId}/data_integration_configurations/{slug}": {
-      "sdkMethod": "update_organization_data_integration_configuration",
-      "service": "pipes"
-    },
-    "GET /organizations/{organization_id}/connected_accounts/{slug}": {
-      "sdkMethod": "get_organization_connected_account",
-      "service": "pipes"
-    },
-    "POST /organizations/{organization_id}/connected_accounts/{slug}": {
-      "sdkMethod": "create_organization_connected_account",
-      "service": "pipes"
-    },
-    "PUT /organizations/{organization_id}/connected_accounts/{slug}": {
-      "sdkMethod": "update_organization_connected_account",
-      "service": "pipes"
-    },
-    "DELETE /organizations/{organization_id}/connected_accounts/{slug}": {
-      "sdkMethod": "delete_organization_connected_account",
-      "service": "pipes"
-    },
-    "GET /organizations/{organization_id}/data_providers": {
-      "sdkMethod": "list_organization_data_providers",
-      "service": "pipes"
-    },
-    "GET /user_management/users/{user_id}/connected_accounts/{slug}": {
-      "sdkMethod": "get_user_connected_account",
-      "service": "pipes"
-    },
-    "POST /user_management/users/{user_id}/connected_accounts/{slug}": {
-      "sdkMethod": "create_user_connected_account",
-      "service": "pipes"
-    },
-    "PUT /user_management/users/{user_id}/connected_accounts/{slug}": {
-      "sdkMethod": "update_user_connected_account",
-      "service": "pipes"
-    },
-    "DELETE /user_management/users/{user_id}/connected_accounts/{slug}": {
-      "sdkMethod": "delete_user_connected_account",
-      "service": "pipes"
-    },
-    "GET /user_management/users/{user_id}/data_providers": {
-      "sdkMethod": "list_user_data_providers",
-      "service": "pipes"
-    },
     "GET /directories": {
       "sdkMethod": "list_directories",
       "service": "directory_sync"
@@ -2931,6 +2818,118 @@
     "GET /audit_logs/exports/{auditLogExportId}": {
       "sdkMethod": "get_export",
       "service": "audit_logs"
+    },
+    "GET /organizations/{organizationId}/data_integration_configurations": {
+      "sdkMethod": "list_organization_data_integration_configurations",
+      "service": "pipes"
+    },
+    "PUT /organizations/{organizationId}/data_integration_configurations/{slug}": {
+      "sdkMethod": "update_organization_data_integration_configuration",
+      "service": "pipes"
+    },
+    "GET /organizations/{organization_id}/connected_accounts/{slug}": {
+      "sdkMethod": "get_organization_connected_account",
+      "service": "pipes"
+    },
+    "POST /organizations/{organization_id}/connected_accounts/{slug}": {
+      "sdkMethod": "create_organization_connected_account",
+      "service": "pipes"
+    },
+    "PUT /organizations/{organization_id}/connected_accounts/{slug}": {
+      "sdkMethod": "update_organization_connected_account",
+      "service": "pipes"
+    },
+    "DELETE /organizations/{organization_id}/connected_accounts/{slug}": {
+      "sdkMethod": "delete_organization_connected_account",
+      "service": "pipes"
+    },
+    "GET /organizations/{organization_id}/data_providers": {
+      "sdkMethod": "list_organization_data_providers",
+      "service": "pipes"
+    },
+    "GET /user_management/users/{user_id}/connected_accounts/{slug}": {
+      "sdkMethod": "get_user_connected_account",
+      "service": "pipes"
+    },
+    "POST /user_management/users/{user_id}/connected_accounts/{slug}": {
+      "sdkMethod": "create_user_connected_account",
+      "service": "pipes"
+    },
+    "PUT /user_management/users/{user_id}/connected_accounts/{slug}": {
+      "sdkMethod": "update_user_connected_account",
+      "service": "pipes"
+    },
+    "DELETE /user_management/users/{user_id}/connected_accounts/{slug}": {
+      "sdkMethod": "delete_user_connected_account",
+      "service": "pipes"
+    },
+    "GET /user_management/users/{user_id}/data_providers": {
+      "sdkMethod": "list_user_data_providers",
+      "service": "pipes"
+    },
+    "GET /data-integrations": {
+      "sdkMethod": "list_data_integrations",
+      "service": "pipes"
+    },
+    "POST /data-integrations": {
+      "sdkMethod": "create_data_integration",
+      "service": "pipes"
+    },
+    "POST /data-integrations/finish": {
+      "sdkMethod": "finish_connection",
+      "service": "pipes"
+    },
+    "GET /data-integrations/{slug}": {
+      "sdkMethod": "get_data_integration",
+      "service": "pipes"
+    },
+    "PUT /data-integrations/{slug}": {
+      "sdkMethod": "update_data_integration",
+      "service": "pipes"
+    },
+    "DELETE /data-integrations/{slug}": {
+      "sdkMethod": "delete_data_integration",
+      "service": "pipes"
+    },
+    "POST /data-integrations/{slug}/api-key": {
+      "sdkMethod": "create_data_integration_api_key",
+      "service": "pipes"
+    },
+    "PUT /data-integrations/{slug}/api-key": {
+      "sdkMethod": "update_data_integration_api_key",
+      "service": "pipes"
+    },
+    "POST /data-integrations/{slug}/authorize": {
+      "sdkMethod": "authorize_data_integration",
+      "service": "pipes"
+    },
+    "POST /data-integrations/{slug}/client-credentials": {
+      "sdkMethod": "create_data_integration_client_credential",
+      "service": "pipes"
+    },
+    "PUT /data-integrations/{slug}/client-credentials": {
+      "sdkMethod": "update_data_integration_client_credentials",
+      "service": "pipes"
+    },
+    "POST /data-integrations/{slug}/credentials": {
+      "sdkMethod": "create_data_integration_credential",
+      "service": "pipes"
+    },
+    "GET /data-integrations/{slug}/organization": {
+      "sdkMethod": "list_data_integration_organization",
+      "service": "pipes"
+    },
+    "PUT /data-integrations/{slug}/organization": {
+      "sdkMethod": "update_data_integration_organization",
+      "service": "pipes"
+    },
+    "DELETE /data-integrations/{slug}/organization": {
+      "sdkMethod": "delete_data_integration_organization",
+      "service": "pipes"
+    },
+    "POST /data-integrations/{provider}/token": {
+      "sdkMethod": "get_access_token",
+      "service": "pipes"
     },
     "GET /organizations/{organizationId}/api_keys": {
       "sdkMethod": "list_organization_api_keys",
