@@ -6,4 +6,9 @@ use super::*;
 use crate::enums::*;
 use serde::{Deserialize, Serialize};
 #[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct RadarDetectionRestrictionDetails {}
+pub struct DeprecatedEventsErrorBody {
+    /// The error code identifying the type of error.
+    pub code: String,
+    /// A human-readable description of the error.
+    pub message: String,
+}

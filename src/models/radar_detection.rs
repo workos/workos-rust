@@ -22,7 +22,7 @@ pub struct RadarDetection {
     pub challenge_type: Option<RadarDetectionChallengeType>,
     /// Why Radar fired. `null` for detections recorded before evidence was captured.
     #[serde(skip_serializing_if = "Option::is_none", default)]
-    pub evidence: Option<RadarDetectionEvidence>,
+    pub evidence: Option<RadarDetectionEvidenceOneOf>,
     /// The IP address of the attempt.
     pub ip_address: String,
     /// Where the IP address is located.
