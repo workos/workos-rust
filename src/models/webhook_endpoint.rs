@@ -13,8 +13,9 @@ pub struct WebhookEndpoint {
     pub id: String,
     /// The URL to which webhooks are sent.
     pub endpoint_url: String,
-    /// The secret used to sign webhook payloads.
-    pub secret: crate::SecretString,
+    /// The secret used to sign webhook payloads. A scoped API key receives it only in the response that creates the endpoint.
+    #[serde(skip_serializing_if = "Option::is_none", default)]
+    pub secret: Option<crate::SecretString>,
     /// Whether the Webhook Endpoint is enabled or disabled.
     pub status: WebhookEndpointStatus,
     /// The events that the Webhook Endpoint is subscribed to.

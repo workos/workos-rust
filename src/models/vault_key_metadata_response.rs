@@ -9,7 +9,19 @@ use serde::{Deserialize, Serialize};
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct VaultKeyMetadataResponse {
     /// Additional properties not captured by named fields
-    #[serde(rename = "additionalProperties")]
+    #[serde(flatten, deserialize_with = "deserialize_catch_all")]
     #[serde(skip_serializing_if = "Option::is_none", default)]
     pub additional_properties: Option<std::collections::HashMap<String, VaultKey>>,
+}
+
+/// Reads each key that no named field claims into the catch-all map. A value
+/// that does not match the value type of the map is an error.
+fn deserialize_catch_all<'de, D, T>(
+    deserializer: D,
+) -> Result<Option<std::collections::HashMap<String, T>>, D::Error>
+where
+    D: serde::Deserializer<'de>,
+    T: Deserialize<'de>,
+{
+    std::collections::HashMap::deserialize(deserializer).map(Some)
 }

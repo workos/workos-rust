@@ -2,7 +2,6 @@
   "object": "webhook_endpoint",
   "id": "we_0123456789",
   "endpoint_url": "https://example.com/webhooks",
-  "secret": "whsec_0FWAiVGkEfGBqqsJH4aNAGBJ4",
   "status": "enabled",
   "events": [
     "user.created",

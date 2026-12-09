@@ -88,6 +88,7 @@ pub enum ErrorBodyCode {
     IdTokenSignatureAlgorithmNotSupported,
     IdpMetadataFetchFailed,
     IncompleteSamlOptions,
+    InsufficientScope,
     InvalidAgentAccessToken,
     InvalidCertificate,
     InvalidClaim,
@@ -302,6 +303,7 @@ impl ErrorBodyCode {
             }
             Self::IdpMetadataFetchFailed => "idp_metadata_fetch_failed",
             Self::IncompleteSamlOptions => "incomplete_saml_options",
+            Self::InsufficientScope => "insufficient_scope",
             Self::InvalidAgentAccessToken => "invalid_agent_access_token",
             Self::InvalidCertificate => "invalid_certificate",
             Self::InvalidClaim => "invalid_claim",
@@ -537,6 +539,7 @@ impl FromStr for ErrorBodyCode {
             }
             "idp_metadata_fetch_failed" => Self::IdpMetadataFetchFailed,
             "incomplete_saml_options" => Self::IncompleteSamlOptions,
+            "insufficient_scope" => Self::InsufficientScope,
             "invalid_agent_access_token" => Self::InvalidAgentAccessToken,
             "invalid_certificate" => Self::InvalidCertificate,
             "invalid_claim" => Self::InvalidClaim,
