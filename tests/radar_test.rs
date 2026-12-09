@@ -960,3 +960,274 @@ async fn radar_remove_list_entry_unprocessable() {
     };
     assert_eq!(api.status, 422);
 }
+
+/// Whether `written` has each key of `sample`, at each depth.
+fn has_each_key(sample: &serde_json::Value, written: &serde_json::Value) -> bool {
+    match (sample, written) {
+        (serde_json::Value::Object(sample), serde_json::Value::Object(written)) => {
+            sample.iter().all(|(key, value)| {
+                written
+                    .get(key)
+                    .is_some_and(|other| has_each_key(value, other))
+            })
+        }
+        (serde_json::Value::Array(sample), serde_json::Value::Array(written)) => {
+            sample.len() == written.len()
+                && sample
+                    .iter()
+                    .zip(written)
+                    .all(|(value, other)| has_each_key(value, other))
+        }
+        _ => true,
+    }
+}
+
+#[test]
+fn radar_detection_evidence_one_of_reads_each_variant() {
+    type Union = workos::models::RadarDetectionEvidenceOneOf;
+    // Reads a sample, and makes sure that a write keeps each key of it.
+    let read = |value: &str, json: &str| -> Union {
+        let sample: serde_json::Value = serde_json::from_str(json).expect("parse the sample");
+        let read: Union = serde_json::from_value(sample.clone())
+            .unwrap_or_else(|err| panic!("cannot read the sample of `{value}`: {err}"));
+        let written = serde_json::to_value(&read).expect("write the variant");
+        assert!(
+            has_each_key(&sample, &written),
+            "expected each key of the sample of `{value}` after the write, got {written}"
+        );
+        assert_eq!(
+            written.get("control"),
+            sample.get("control"),
+            "expected the discriminator of `{value}` after the write"
+        );
+        let read_back: Union =
+            serde_json::from_value(written.clone()).expect("read the written variant");
+        assert_eq!(
+            serde_json::to_value(&read_back).expect("write the variant"),
+            written,
+            "expected an equal value of `{value}` after the round trip"
+        );
+        read
+    };
+    let variant = read(
+        "bot_detection",
+        "{\"summary\":\"Sign-up from a Tor exit node with an email format shared by many recent sign-ups. The action was decided by the risky IP. The email pattern would also have challenged.\",\"control\":\"bot_detection\",\"details\":{\"signals\":[{\"signal\":\"risky_ip\"}]}}",
+    );
+    assert!(
+        matches!(variant, Union::BotDetection(_)),
+        "expected BotDetection, got {variant:?}"
+    );
+    let variant = read(
+        "brute_force_attack",
+        "{\"summary\":\"Sign-up from a Tor exit node with an email format shared by many recent sign-ups. The action was decided by the risky IP. The email pattern would also have challenged.\",\"control\":\"brute_force_attack\",\"details\":{\"attempts\":11,\"window_minutes\":1,\"matched_on\":\"device_fingerprint_and_email\"}}",
+    );
+    assert!(
+        matches!(variant, Union::BruteForceAttack(_)),
+        "expected BruteForceAttack, got {variant:?}"
+    );
+    let variant = read(
+        "domain_protections",
+        "{\"summary\":\"Sign-up from a Tor exit node with an email format shared by many recent sign-ups. The action was decided by the risky IP. The email pattern would also have challenged.\",\"control\":\"domain_protections\",\"details\":{\"list_id\":\"radar_list_01HZBC6N1EB1ZY7KG32X\",\"list\":{\"type\":\"domain\",\"action\":\"block\",\"name\":\"Disposable email domains\",\"workos_managed\":true}}}",
+    );
+    assert!(
+        matches!(variant, Union::DomainProtections(_)),
+        "expected DomainProtections, got {variant:?}"
+    );
+    let variant = read(
+        "impossible_travel",
+        "{\"summary\":\"Sign-up from a Tor exit node with an email format shared by many recent sign-ups. The action was decided by the risky IP. The email pattern would also have challenged.\",\"control\":\"impossible_travel\",\"details\":{\"previous\":{\"attempt_id\":\"radar_att_01HZBC6N1EB1ZY7KG32X\",\"location\":{\"city\":\"San Francisco\",\"country\":\"US\"},\"created_at\":\"2026-01-15T12:00:00.000Z\"},\"distance_km\":8543,\"speed_km_per_s\":4.07}}",
+    );
+    assert!(
+        matches!(variant, Union::ImpossibleTravel(_)),
+        "expected ImpossibleTravel, got {variant:?}"
+    );
+    let variant = read(
+        "repeat_sign_up",
+        "{\"summary\":\"Sign-up from a Tor exit node with an email format shared by many recent sign-ups. The action was decided by the risky IP. The email pattern would also have challenged.\",\"control\":\"repeat_sign_up\",\"details\":{\"matched_on\":\"email\",\"prior_sign_ups\":8,\"window_days\":60}}",
+    );
+    assert!(
+        matches!(variant, Union::RepeatSignUp(_)),
+        "expected RepeatSignUp, got {variant:?}"
+    );
+    let variant = read(
+        "stale_account",
+        "{\"summary\":\"Sign-up from a Tor exit node with an email format shared by many recent sign-ups. The action was decided by the risky IP. The email pattern would also have challenged.\",\"control\":\"stale_account\",\"details\":{\"last_activity_at\":\"2026-01-15T12:00:00.000Z\"}}",
+    );
+    assert!(
+        matches!(variant, Union::StaleAccount(_)),
+        "expected StaleAccount, got {variant:?}"
+    );
+    let variant = read(
+        "unrecognized_device",
+        "{\"summary\":\"Sign-up from a Tor exit node with an email format shared by many recent sign-ups. The action was decided by the risky IP. The email pattern would also have challenged.\",\"control\":\"unrecognized_device\",\"details\":{\"previous_device\":{\"attempt_id\":\"radar_att_01HZBC6N1EB1ZY7KG32X\",\"location\":{\"city\":\"San Francisco\",\"country\":\"US\"},\"created_at\":\"2026-01-15T12:00:00.000Z\"}}}",
+    );
+    assert!(
+        matches!(variant, Union::UnrecognizedDevice(_)),
+        "expected UnrecognizedDevice, got {variant:?}"
+    );
+    let variant = read(
+        "restriction",
+        "{\"summary\":\"Sign-up from a Tor exit node with an email format shared by many recent sign-ups. The action was decided by the risky IP. The email pattern would also have challenged.\",\"control\":\"restriction\",\"details\":{\"type\":\"list\",\"list_id\":\"radar_list_01HZBC6N1EB1ZY7KG32X\",\"list\":{\"type\":\"domain\",\"action\":\"block\",\"name\":\"Disposable email domains\",\"workos_managed\":true}}}",
+    );
+    assert!(
+        matches!(variant, Union::RadarDetectionEvidenceRestriction(_)),
+        "expected RadarDetectionEvidenceRestriction, got {variant:?}"
+    );
+}
+
+#[test]
+fn radar_detection_evidence_one_of_keeps_an_unknown_value() {
+    type Union = workos::models::RadarDetectionEvidenceOneOf;
+    let sample: serde_json::Value =
+        serde_json::from_str("{\"control\":\"oagen_unknown_value\",\"oagen_unknown_key\":1}")
+            .expect("parse the sample");
+    let read: Union =
+        serde_json::from_value(sample.clone()).expect("read an unknown discriminator");
+    assert!(
+        matches!(read, Union::Unknown(_)),
+        "expected the fallback arm, got {read:?}"
+    );
+    assert_eq!(
+        serde_json::to_value(&read).expect("write the value"),
+        sample,
+        "expected the value as the API sent it"
+    );
+}
+
+#[test]
+fn radar_detection_repeat_sign_up_details_one_of_reads_each_variant() {
+    type Union = workos::models::RadarDetectionRepeatSignUpDetailsOneOf;
+    // Reads a sample, and makes sure that a write keeps each key of it.
+    let read = |value: &str, json: &str| -> Union {
+        let sample: serde_json::Value = serde_json::from_str(json).expect("parse the sample");
+        let read: Union = serde_json::from_value(sample.clone())
+            .unwrap_or_else(|err| panic!("cannot read the sample of `{value}`: {err}"));
+        let written = serde_json::to_value(&read).expect("write the variant");
+        assert!(
+            has_each_key(&sample, &written),
+            "expected each key of the sample of `{value}` after the write, got {written}"
+        );
+        assert_eq!(
+            written.get("matched_on"),
+            sample.get("matched_on"),
+            "expected the discriminator of `{value}` after the write"
+        );
+        let read_back: Union =
+            serde_json::from_value(written.clone()).expect("read the written variant");
+        assert_eq!(
+            serde_json::to_value(&read_back).expect("write the variant"),
+            written,
+            "expected an equal value of `{value}` after the round trip"
+        );
+        read
+    };
+    let variant = read(
+        "email",
+        "{\"matched_on\":\"email\",\"prior_sign_ups\":8,\"window_days\":60}",
+    );
+    assert!(
+        matches!(variant, Union::RadarDetectionRepeatSignUpDetailsEmail(_)),
+        "expected RadarDetectionRepeatSignUpDetailsEmail, got {variant:?}"
+    );
+    let variant = read(
+        "normalized_email",
+        "{\"matched_on\":\"normalized_email\",\"matched_user_id\":\"user_01E4ZCR3C56J083X43JQXF3JK5\"}",
+    );
+    assert!(
+        matches!(variant, Union::NormalizedEmail(_)),
+        "expected NormalizedEmail, got {variant:?}"
+    );
+}
+
+#[test]
+fn radar_detection_repeat_sign_up_details_one_of_keeps_an_unknown_value() {
+    type Union = workos::models::RadarDetectionRepeatSignUpDetailsOneOf;
+    let sample: serde_json::Value =
+        serde_json::from_str("{\"matched_on\":\"oagen_unknown_value\",\"oagen_unknown_key\":1}")
+            .expect("parse the sample");
+    let read: Union =
+        serde_json::from_value(sample.clone()).expect("read an unknown discriminator");
+    assert!(
+        matches!(read, Union::Unknown(_)),
+        "expected the fallback arm, got {read:?}"
+    );
+    assert_eq!(
+        serde_json::to_value(&read).expect("write the value"),
+        sample,
+        "expected the value as the API sent it"
+    );
+}
+
+#[test]
+fn radar_detection_restriction_details_one_of_reads_each_variant() {
+    type Union = workos::models::RadarDetectionRestrictionDetailsOneOf;
+    // Reads a sample, and makes sure that a write keeps each key of it.
+    let read = |value: &str, json: &str| -> Union {
+        let sample: serde_json::Value = serde_json::from_str(json).expect("parse the sample");
+        let read: Union = serde_json::from_value(sample.clone())
+            .unwrap_or_else(|err| panic!("cannot read the sample of `{value}`: {err}"));
+        let written = serde_json::to_value(&read).expect("write the variant");
+        assert!(
+            has_each_key(&sample, &written),
+            "expected each key of the sample of `{value}` after the write, got {written}"
+        );
+        assert_eq!(
+            written.get("type"),
+            sample.get("type"),
+            "expected the discriminator of `{value}` after the write"
+        );
+        let read_back: Union =
+            serde_json::from_value(written.clone()).expect("read the written variant");
+        assert_eq!(
+            serde_json::to_value(&read_back).expect("write the variant"),
+            written,
+            "expected an equal value of `{value}` after the round trip"
+        );
+        read
+    };
+    let variant = read(
+        "list",
+        "{\"type\":\"list\",\"list_id\":\"radar_list_01HZBC6N1EB1ZY7KG32X\",\"list\":{\"type\":\"domain\",\"action\":\"block\",\"name\":\"Disposable email domains\",\"workos_managed\":true}}",
+    );
+    assert!(
+        matches!(variant, Union::RadarDetectionRestrictionDetailsList(_)),
+        "expected RadarDetectionRestrictionDetailsList, got {variant:?}"
+    );
+    let variant = read("blocked_tld", "{\"type\":\"blocked_tld\"}");
+    assert!(
+        matches!(variant, Union::BlockedTld(_)),
+        "expected BlockedTld, got {variant:?}"
+    );
+    let variant = read("sign_up", "{\"type\":\"sign_up\"}");
+    assert!(
+        matches!(variant, Union::SignUp(_)),
+        "expected SignUp, got {variant:?}"
+    );
+    let variant = read(
+        "sms_sign_in",
+        "{\"type\":\"sms_sign_in\",\"trigger\":\"country_mismatch\"}",
+    );
+    assert!(
+        matches!(variant, Union::SmsSignIn(_)),
+        "expected SmsSignIn, got {variant:?}"
+    );
+}
+
+#[test]
+fn radar_detection_restriction_details_one_of_keeps_an_unknown_value() {
+    type Union = workos::models::RadarDetectionRestrictionDetailsOneOf;
+    let sample: serde_json::Value =
+        serde_json::from_str("{\"type\":\"oagen_unknown_value\",\"oagen_unknown_key\":1}")
+            .expect("parse the sample");
+    let read: Union =
+        serde_json::from_value(sample.clone()).expect("read an unknown discriminator");
+    assert!(
+        matches!(read, Union::Unknown(_)),
+        "expected the fallback arm, got {read:?}"
+    );
+    assert_eq!(
+        serde_json::to_value(&read).expect("write the value"),
+        sample,
+        "expected the value as the API sent it"
+    );
+}

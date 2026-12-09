@@ -15,5 +15,5 @@ pub struct RadarDetectionEvidenceRestriction {
     /// The control the evidence is for. Always the same as the detection's `control`.
     pub control: String,
     /// Facts specific to the control. See the [Radar detection object](https://workos.com/docs/reference/radar/detections#evidence-details) for the fields each control reports.
-    pub details: RadarDetectionRestrictionDetails,
+    pub details: RadarDetectionRestrictionDetailsOneOf,
 }
