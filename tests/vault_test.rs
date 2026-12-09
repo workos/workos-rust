@@ -511,7 +511,10 @@ async fn vault_update_metadata_round_trip() {
     let server = MockServer::start().await;
     Mock::given(method("PUT"))
         .and(path_matcher("/vault/v1/keys/metadata"))
-        .respond_with(ResponseTemplate::new(200).set_body_string("{}"))
+        .respond_with(
+            ResponseTemplate::new(200)
+                .set_body_string(include_str!("fixtures/vault_key_metadata_response.json")),
+        )
         .expect(1)
         .mount(&server)
         .await;
@@ -2465,4 +2468,33 @@ async fn vault_list_kv_versions_server_error() {
         other => panic!("expected Error::Api, got {other:?}"),
     };
     assert_eq!(api.status, 500);
+}
+
+#[test]
+fn vault_key_metadata_response_catch_all_round_trip() {
+    let fixture = include_str!("fixtures/vault_key_metadata_response.json");
+    let model: workos::models::VaultKeyMetadataResponse =
+        serde_json::from_str(fixture).expect("parse fixture");
+    let entries = model
+        .additional_properties
+        .as_ref()
+        .expect("the catch-all map");
+    assert!(
+        entries.contains_key("key"),
+        "expected the fixture entry in the catch-all map"
+    );
+    assert_eq!(
+        entries.len(),
+        1,
+        "expected no named field in the catch-all map"
+    );
+    let written = serde_json::to_value(&model).expect("serialize model");
+    assert!(
+        written.get("key").is_some(),
+        "expected the entry at the top level"
+    );
+    assert!(
+        written.get("additionalProperties").is_none(),
+        "expected no wrapper key"
+    );
 }
