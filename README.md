@@ -62,10 +62,118 @@ let client = workos::Client::new(std::env::var("WORKOS_API_KEY").unwrap());
 | `.max_retries(_)` | Retry budget for `429` and `5xx` responses. Defaults to 3.          |
 | `.user_agent(_)`  | Override the `User-Agent` header.                                   |
 | `.transport(_)`   | Plug in a custom `HttpTransport`.                                   |
+| `.credentials(_)` | Authenticate without an API key; see [Workload Identity](#workload-identity). |
 
-`build()` panics if the supplied API key or user-agent contains bytes that aren't valid in an HTTP header. Use `.try_build()` to surface those failures as `Err(workos::Error::Builder(_))` instead — useful when the API key comes from untrusted input.
+`build()` panics if the supplied API key or user-agent contains bytes that aren't valid in an HTTP header, or if both `.api_key(_)` and `.credentials(_)` are set. Use `.try_build()` to surface those failures as `Err(workos::Error::Builder(_))` instead — useful when the API key comes from untrusted input.
 
 The client is cheap to clone and can be shared across handlers and tasks.
+
+## Workload Identity
+
+A workload that runs on a platform which issues it an identity token (GitHub Actions, GCP and AWS) can call WorkOS without a stored API key. The SDK exchanges the platform's token for a short-lived WorkOS access token, caches it, refreshes it shortly before it expires, and exchanges once more if the API answers `401`.
+
+Add `workos` and the provider crate for your platform:
+
+```bash
+cargo add workos
+cargo add workos-workload-identity-github-actions   # GitHub Actions
+cargo add workos-workload-identity-gcp              # GCP
+cargo add workos-workload-identity-aws              # AWS
+```
+
+The providers are separate crates, not Cargo features of `workos`. Each one depends on `workos` for the `IdentityTokenProvider` trait, so a feature such as `workos = { features = ["gcp"] }` would be a dependency cycle.
+
+Build the credentials and pass them to the client in place of an API key:
+
+```rust
+use workos::{Client, WorkloadIdentityCredentials};
+use workos_workload_identity_github_actions::github_actions;
+
+let credentials = WorkloadIdentityCredentials::builder()
+    .client_id("client_01...")                        // the M2M application
+    .environment_id("environment_01...")              // optional; see below
+    .identity_token_provider(github_actions())
+    .build()?;
+
+let client = Client::builder().credentials(credentials).try_build()?;
+```
+
+The SDK makes the audience of the identity token from the client ID: `urn:workos:client:<client_id>`. WorkOS sets that audience for the client and refuses a token for any other audience, so there is no setting for it. The SDK passes the audience to the provider, and each platform provider requests its token for that audience. The audience is not `https://api.workos.com`. That URL is the default `resource` of the exchange, which names the API the access token is for.
+
+**GitHub Actions.** The workflow or job needs `permissions: id-token: write`.
+
+```rust
+use workos_workload_identity_github_actions::github_actions;
+
+let provider = github_actions();
+```
+
+**GCP.** Uses the metadata server, so it works on Compute Engine, GKE, Cloud Run, Cloud Functions and App Engine.
+
+```rust
+use workos_workload_identity_gcp::gcp_metadata;
+
+let provider = gcp_metadata();
+```
+
+**AWS.** Calls `sts:GetWebIdentityToken` with the AWS SDK's default credential chain. Pass a region, or `None` to use the one the AWS SDK resolves; the call needs a regional STS endpoint.
+
+```rust
+use workos_workload_identity_aws::aws_sts;
+
+let provider = aws_sts(Some("us-east-1")).await?;
+```
+
+**Anything else.** `token_file` and `token_env` ship with `workos` and read the token again on every exchange. A closure works too, and it gets the audience as its argument:
+
+```rust
+use workos::{WorkloadIdentityCredentials, token_file};
+
+// A file that another process writes, such as a sidecar or an earlier CI
+// step that fetches a new token.
+let from_file = WorkloadIdentityCredentials::builder()
+    .client_id("client_01...")
+    .identity_token_provider(token_file("/run/workos/identity-token"))
+    .build()?;
+
+// Or fetch it yourself. The argument is the audience of the client.
+let from_callback = WorkloadIdentityCredentials::builder()
+    .client_id("client_01...")
+    .identity_token_provider(|audience: String| async move {
+        let jwt = fetch_identity_token(&audience).await?;
+        Ok::<_, std::io::Error>(jwt)
+    })
+    .build()?;
+```
+
+`token_file` and `token_env` do not use the audience. The process that writes the file or sets the variable must request the token for the audience of the client, `urn:workos:client:<client_id>`.
+
+The server accepts an identity token for one exchange only. The SDK exchanges again about every four minutes, and if the file or the variable still holds the same token then, that exchange fails with `invalid_grant`. So use `token_file` and `token_env` for a source that something rewrites before each exchange, or for a job shorter than four minutes. The platform providers (GitHub Actions, GCP, AWS) fetch a new token every time.
+
+The settings are builder methods. The credentials read no environment variable: every setting is passed in code.
+
+| Builder method                 | Required | Default                                   |
+| ------------------------------ | -------- | ----------------------------------------- |
+| `.client_id(_)`                | yes      | none                                      |
+| `.token_url(_)`                | no       | `https://signin.workos.com/oauth2/token`  |
+| `.environment_id(_)`           | no       | none; the header is not sent              |
+| `.scope(_)`                    | no       | none; the field is not sent               |
+| `.resource(_)`                 | no       | `https://api.workos.com`                  |
+| `.identity_token_provider(_)`  | yes      | none                                      |
+
+The token URL defaults to `https://signin.workos.com/oauth2/token`, which serves every environment, so most callers do not set it. An empty string counts as not set. A token URL that is set must be an absolute `https` URL. The exchange request carries the workload's identity token and the response carries the access token, so `build()` refuses any other URL with `invalid_configuration`. That includes `http://localhost` and loopback addresses, and no setting turns the rule off. `build()` also refuses a URL that carries a user name or a password.
+
+The environment ID is optional. The server binds a workload identity client to exactly one environment and takes the environment from that binding, so the `x-url-environment-id` header selects nothing. When an environment ID is set, the SDK sends it in that header on every API request as a safety check: a value that names a different environment is refused with `403 environment_mismatch`. When it is not set, or is empty, the header is not sent.
+
+Nothing in the environment turns workload identity on, and there is no provider auto-detection.
+
+Things to know:
+
+- `.api_key(_)` and `.credentials(_)` are mutually exclusive. A client built with credentials never sends an API key, and a failing exchange is an error, never a fallback to a key.
+- A failure surfaces as `workos::Error::WorkloadIdentity`. Its `code` is the OAuth error from the token endpoint (`invalid_grant`, `invalid_client`, `temporarily_unavailable`, ...) or one of `exchange_failed`, `invalid_response`, `provider_failed`, `invalid_configuration`; `hint` says what to check. Neither token ever appears in an error: where the token endpoint repeats the identity token it was sent, the error has `[redacted]` in its place.
+- Cloning a `WorkloadIdentityCredentials` shares its token; share one instance between clients that use the same identity.
+- The exchange needs a Tokio runtime and the bundled `reqwest` transport (the `rustls-tls` or `native-tls` feature). It runs on the runtime of the request that started it, so use one credentials instance from one long-lived runtime.
+- Calls that send the API key as an OAuth `client_secret` still need a client built with `.api_key(_)`: the `authenticate_with_*` sign-in calls on `user_management()` (all but `authenticate_with_device_code`), the AuthKit and SSO `pkce_code_exchange` helpers, and session `refresh`.
 
 ## API Access
 
