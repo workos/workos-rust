@@ -75,6 +75,119 @@ pub enum ApiKeyUpdatedDataOwnerOneOf {
     UserApiKeyUpdatedDataOwner(UserApiKeyUpdatedDataOwner),
 }
 
+/// The variants of `RadarDetectionRepeatSignUpDetails`.
+///
+/// The `matched_on` property of a value selects its variant. A value with a
+/// `matched_on` that this SDK version does not know goes into `Unknown`.
+#[derive(Debug, Clone, Serialize)]
+#[serde(untagged)]
+#[non_exhaustive]
+#[allow(clippy::large_enum_variant)]
+pub enum RadarDetectionRepeatSignUpDetailsOneOf {
+    RadarDetectionRepeatSignUpDetailsEmail(RadarDetectionRepeatSignUpDetailsEmail),
+    NormalizedEmail(NormalizedEmail),
+    /// A value with a `matched_on` that this SDK version does not know. The arm
+    /// holds the JSON value as the API sent it.
+    Unknown(serde_json::Value),
+}
+
+impl<'de> Deserialize<'de> for RadarDetectionRepeatSignUpDetailsOneOf {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let value = serde_json::Value::deserialize(deserializer)?;
+        let tag = value.get("matched_on").and_then(serde_json::Value::as_str);
+        let variant = match tag {
+            Some("email") => {
+                serde_json::from_value(value).map(Self::RadarDetectionRepeatSignUpDetailsEmail)
+            }
+            Some("normalized_email") => serde_json::from_value(value).map(Self::NormalizedEmail),
+            _ => return Ok(Self::Unknown(value)),
+        };
+        variant.map_err(serde::de::Error::custom)
+    }
+}
+
+/// The variants of `RadarDetectionRestrictionDetails`.
+///
+/// The `type` property of a value selects its variant. A value with a
+/// `type` that this SDK version does not know goes into `Unknown`.
+#[derive(Debug, Clone, Serialize)]
+#[serde(untagged)]
+#[non_exhaustive]
+#[allow(clippy::large_enum_variant)]
+pub enum RadarDetectionRestrictionDetailsOneOf {
+    RadarDetectionRestrictionDetailsList(RadarDetectionRestrictionDetailsList),
+    BlockedTld(BlockedTld),
+    SignUp(SignUp),
+    SmsSignIn(SmsSignIn),
+    /// A value with a `type` that this SDK version does not know. The arm
+    /// holds the JSON value as the API sent it.
+    Unknown(serde_json::Value),
+}
+
+impl<'de> Deserialize<'de> for RadarDetectionRestrictionDetailsOneOf {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let value = serde_json::Value::deserialize(deserializer)?;
+        let tag = value.get("type").and_then(serde_json::Value::as_str);
+        let variant = match tag {
+            Some("list") => {
+                serde_json::from_value(value).map(Self::RadarDetectionRestrictionDetailsList)
+            }
+            Some("blocked_tld") => serde_json::from_value(value).map(Self::BlockedTld),
+            Some("sign_up") => serde_json::from_value(value).map(Self::SignUp),
+            Some("sms_sign_in") => serde_json::from_value(value).map(Self::SmsSignIn),
+            _ => return Ok(Self::Unknown(value)),
+        };
+        variant.map_err(serde::de::Error::custom)
+    }
+}
+
+/// The variants of `RadarDetectionEvidence`.
+///
+/// The `control` property of a value selects its variant. A value with a
+/// `control` that this SDK version does not know goes into `Unknown`.
+#[derive(Debug, Clone, Serialize)]
+#[serde(untagged)]
+#[non_exhaustive]
+#[allow(clippy::large_enum_variant)]
+pub enum RadarDetectionEvidenceOneOf {
+    BotDetection(BotDetection),
+    BruteForceAttack(BruteForceAttack),
+    DomainProtections(DomainProtections),
+    ImpossibleTravel(ImpossibleTravel),
+    RepeatSignUp(RepeatSignUp),
+    StaleAccount(StaleAccount),
+    UnrecognizedDevice(UnrecognizedDevice),
+    RadarDetectionEvidenceRestriction(RadarDetectionEvidenceRestriction),
+    /// A value with a `control` that this SDK version does not know. The arm
+    /// holds the JSON value as the API sent it.
+    Unknown(serde_json::Value),
+}
+
+impl<'de> Deserialize<'de> for RadarDetectionEvidenceOneOf {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let value = serde_json::Value::deserialize(deserializer)?;
+        let tag = value.get("control").and_then(serde_json::Value::as_str);
+        let variant = match tag {
+            Some("bot_detection") => serde_json::from_value(value).map(Self::BotDetection),
+            Some("brute_force_attack") => serde_json::from_value(value).map(Self::BruteForceAttack),
+            Some("domain_protections") => {
+                serde_json::from_value(value).map(Self::DomainProtections)
+            }
+            Some("impossible_travel") => serde_json::from_value(value).map(Self::ImpossibleTravel),
+            Some("repeat_sign_up") => serde_json::from_value(value).map(Self::RepeatSignUp),
+            Some("stale_account") => serde_json::from_value(value).map(Self::StaleAccount),
+            Some("unrecognized_device") => {
+                serde_json::from_value(value).map(Self::UnrecognizedDevice)
+            }
+            Some("restriction") => {
+                serde_json::from_value(value).map(Self::RadarDetectionEvidenceRestriction)
+            }
+            _ => return Ok(Self::Unknown(value)),
+        };
+        variant.map_err(serde::de::Error::custom)
+    }
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(untagged)]
 pub enum AgentBlueprintsCreateRequestPermissionsOneOf {
