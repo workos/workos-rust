@@ -5,6 +5,64 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [4.0.0](https://github.com/workos/workos-rust/compare/v3.7.0...v4.0.0) (2026-12-10)
+
+
+### ⚠ BREAKING CHANGES
+
+* The [v4 migration guide](https://github.com/workos/workos-rust/blob/main/docs/V4_MIGRATION_GUIDE.md) shows how to update your code for each breaking change in 4.0.0. Most of the changes are new names: `SSO` is now `Sso`, `SAML` is `Saml`, `SCIM` is `Scim`, and `JWT` is `Jwt`. This renames 48 types and 211 enum variants. Four Directory Sync operations have new names, nine structs have new fields, and `workos::Error` has a new variant. The compiler reports each of these changes. ([#195](https://github.com/workos/workos-rust/issues/195))
+* **radar:** Change radar API surface ([#194](https://github.com/workos/workos-rust/issues/194))
+* **pipes:** Change Pipes API surface ([#189](https://github.com/workos/workos-rust/issues/189))
+* **generated:** Generated types that contain an acronym have new names, for example SSOTokenResponse is now SsoTokenResponse. The pipes_provider resource is removed; its operations are on pipes.
+* **session:** The session verifier now accepts each algorithm that the JWKS key of the token can verify, and not only `RS256`. No public name, parameter or return type changes. ([#186](https://github.com/workos/workos-rust/issues/186))
+
+### Features
+
+* **agents:** Add endpoint `GET /agents/registrations` ([#184](https://github.com/workos/workos-rust/issues/184)) ([c8ae46f](https://github.com/workos/workos-rust/commit/c8ae46fc27e9ec34c8193cfa6a9b5b99f00298a8))
+* **agents:** Update agents API surface ([#189](https://github.com/workos/workos-rust/issues/189)) ([b4a95b7](https://github.com/workos/workos-rust/commit/b4a95b7adf51767be3ac108cde29786029e663ec))
+* **connect:** Add Connect API surface ([#184](https://github.com/workos/workos-rust/issues/184)) ([c8ae46f](https://github.com/workos/workos-rust/commit/c8ae46fc27e9ec34c8193cfa6a9b5b99f00298a8))
+* **connect:** Add Connect API surface ([#189](https://github.com/workos/workos-rust/issues/189)) ([b4a95b7](https://github.com/workos/workos-rust/commit/b4a95b7adf51767be3ac108cde29786029e663ec))
+* **events:** Add events API surface ([#189](https://github.com/workos/workos-rust/issues/189)) ([b4a95b7](https://github.com/workos/workos-rust/commit/b4a95b7adf51767be3ac108cde29786029e663ec))
+* **generated:** Regenerate with oagen-emitters 0.26.0 ([de4cd48](https://github.com/workos/workos-rust/commit/de4cd48d19f260d67f03d3aac029352caeb61a8f))
+* **organizations:** Add `deprecated_events` to `ErrorBodyCode` ([#194](https://github.com/workos/workos-rust/issues/194)) ([092a9de](https://github.com/workos/workos-rust/commit/092a9de7c4058fd96adad891662be18ef26ca0f9))
+* **organizations:** Add `insufficient_scope` to `ErrorBodyCode` ([#190](https://github.com/workos/workos-rust/issues/190)) ([e2e66b3](https://github.com/workos/workos-rust/commit/e2e66b3b6366f51699ef9264943fc9924b844e49))
+* **organizations:** Add organization API surface ([#184](https://github.com/workos/workos-rust/issues/184)) ([c8ae46f](https://github.com/workos/workos-rust/commit/c8ae46fc27e9ec34c8193cfa6a9b5b99f00298a8))
+* **organizations:** Add organization API surface ([#189](https://github.com/workos/workos-rust/issues/189)) ([b4a95b7](https://github.com/workos/workos-rust/commit/b4a95b7adf51767be3ac108cde29786029e663ec))
+* **pipes:** Add `none` to `DataIntegrationCustomProviderAuthenticateVia` ([#189](https://github.com/workos/workos-rust/issues/189)) ([b4a95b7](https://github.com/workos/workos-rust/commit/b4a95b7adf51767be3ac108cde29786029e663ec))
+* **pipes:** Change Pipes API surface ([#189](https://github.com/workos/workos-rust/issues/189)) ([b4a95b7](https://github.com/workos/workos-rust/commit/b4a95b7adf51767be3ac108cde29786029e663ec))
+* **protected_resources:** Add protected resources API surface ([#189](https://github.com/workos/workos-rust/issues/189)) ([b4a95b7](https://github.com/workos/workos-rust/commit/b4a95b7adf51767be3ac108cde29786029e663ec))
+* **radar:** Change radar API surface ([#194](https://github.com/workos/workos-rust/issues/194)) ([092a9de](https://github.com/workos/workos-rust/commit/092a9de7c4058fd96adad891662be18ef26ca0f9))
+* **session:** accept each JWT algorithm that the JWKS key can verify ([#186](https://github.com/workos/workos-rust/issues/186)) ([88fcfff](https://github.com/workos/workos-rust/commit/88fcfff51243a11c7fac8921a8ca3a292d821cc7))
+* **sso:** Add SSO API surface ([#182](https://github.com/workos/workos-rust/issues/182)) ([88642f3](https://github.com/workos/workos-rust/commit/88642f3ffe45e6f9340c01d7985e5b1cd3785f40))
+* **user_management:** Add user management API surface ([#184](https://github.com/workos/workos-rust/issues/184)) ([c8ae46f](https://github.com/workos/workos-rust/commit/c8ae46fc27e9ec34c8193cfa6a9b5b99f00298a8))
+* **user_management:** Add user management operations and models ([#189](https://github.com/workos/workos-rust/issues/189)) ([b4a95b7](https://github.com/workos/workos-rust/commit/b4a95b7adf51767be3ac108cde29786029e663ec))
+* **vault:** Add vault operations and models ([#189](https://github.com/workos/workos-rust/issues/189)) ([b4a95b7](https://github.com/workos/workos-rust/commit/b4a95b7adf51767be3ac108cde29786029e663ec))
+* **webhooks:** Add model `DeprecatedEventsErrorBody` ([#194](https://github.com/workos/workos-rust/issues/194)) ([092a9de](https://github.com/workos/workos-rust/commit/092a9de7c4058fd96adad891662be18ef26ca0f9))
+* **webhooks:** Add webhook API surface ([#182](https://github.com/workos/workos-rust/issues/182)) ([88642f3](https://github.com/workos/workos-rust/commit/88642f3ffe45e6f9340c01d7985e5b1cd3785f40))
+* **webhooks:** Add webhook API surface ([#189](https://github.com/workos/workos-rust/issues/189)) ([b4a95b7](https://github.com/workos/workos-rust/commit/b4a95b7adf51767be3ac108cde29786029e663ec))
+* **webhooks:** Update webhook API surface ([#190](https://github.com/workos/workos-rust/issues/190)) ([e2e66b3](https://github.com/workos/workos-rust/commit/e2e66b3b6366f51699ef9264943fc9924b844e49))
+* **workload-identity:** Add workload identity federation ([#181](https://github.com/workos/workos-rust/issues/181)) ([f70418d](https://github.com/workos/workos-rust/commit/f70418d9843fa7a03f7ad4cb668126299bd63e5a))
+
+
+### Bug Fixes
+
+* **agents:** Change the type of `ClaimViewResponse.user_code` ([#189](https://github.com/workos/workos-rust/issues/189)) ([b4a95b7](https://github.com/workos/workos-rust/commit/b4a95b7adf51767be3ac108cde29786029e663ec))
+* **client:** cap Retry-After sleep at 60 seconds ([#187](https://github.com/workos/workos-rust/issues/187)) ([ba978b8](https://github.com/workos/workos-rust/commit/ba978b86604d248e7f34f7aebf716fdb2c931cf0))
+* **connect:** Change errors for endpoint `POST /authkit/oauth2/complete` ([#184](https://github.com/workos/workos-rust/issues/184)) ([c8ae46f](https://github.com/workos/workos-rust/commit/c8ae46fc27e9ec34c8193cfa6a9b5b99f00298a8))
+* **deps:crypto:** update crypto libraries ([#188](https://github.com/workos/workos-rust/issues/188)) ([4ed5410](https://github.com/workos/workos-rust/commit/4ed5410844bf49522d0ac4f9a6f4b9772f345756))
+* **events:** Updated model `EventSchema` ([#182](https://github.com/workos/workos-rust/issues/182)) ([88642f3](https://github.com/workos/workos-rust/commit/88642f3ffe45e6f9340c01d7985e5b1cd3785f40))
+* **events:** Updated model `EventSchema` ([#189](https://github.com/workos/workos-rust/issues/189)) ([b4a95b7](https://github.com/workos/workos-rust/commit/b4a95b7adf51767be3ac108cde29786029e663ec))
+* **session:** accept ES256 access tokens and ignore unknown JWKS keys ([#185](https://github.com/workos/workos-rust/issues/185)) ([25aa639](https://github.com/workos/workos-rust/commit/25aa6393f49d2ee6d6ae0e6ff1acb9cac88472e8))
+* **sso:** Update SSO API surface ([#189](https://github.com/workos/workos-rust/issues/189)) ([b4a95b7](https://github.com/workos/workos-rust/commit/b4a95b7adf51767be3ac108cde29786029e663ec))
+* **user_management:** Change errors for endpoint `POST /user_management/authenticate` ([#184](https://github.com/workos/workos-rust/issues/184)) ([c8ae46f](https://github.com/workos/workos-rust/commit/c8ae46fc27e9ec34c8193cfa6a9b5b99f00298a8))
+* **user_management:** Update user management API surface ([#189](https://github.com/workos/workos-rust/issues/189)) ([b4a95b7](https://github.com/workos/workos-rust/commit/b4a95b7adf51767be3ac108cde29786029e663ec))
+* **webhooks:** Update webhook API surface ([#194](https://github.com/workos/workos-rust/issues/194)) ([092a9de](https://github.com/workos/workos-rust/commit/092a9de7c4058fd96adad891662be18ef26ca0f9))
+
+
+### Documentation
+
+* Add the v4 migration guide and correct the 4.0.0 release notes ([#195](https://github.com/workos/workos-rust/issues/195)) ([5020b79](https://github.com/workos/workos-rust/commit/5020b798ae9c6ef6247a8fb294c7ca38e8d80bf4))
+
 ## [3.7.0](https://github.com/workos/workos-rust/compare/v3.6.0...v3.7.0) (2026-11-13)
 
 ### Bug Fixes

@@ -20,7 +20,7 @@ categories = ["authentication"]
 # Until the first release that contains `workos::workload_identity`, 3.6.0 is
 # a placeholder: this crate must not be published while it says 3.6.0, and
 # script/check-provider-release stops the publish job if it does.
-workos = { version = "3.6.0", path = "../..", default-features = false }
+workos = { version = "4.0.0", path = "../..", default-features = false }
 # The metadata server is plain HTTP on a link-local address, so no TLS backend
 # is enabled here and none is forced on the application.
 reqwest = { version = "0.12", default-features = false }
