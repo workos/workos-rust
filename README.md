@@ -7,6 +7,7 @@ The WorkOS Rust SDK provides async access to the WorkOS API from Rust applicatio
 - [WorkOS API Reference](https://workos.com/docs/reference)
 - [Crate docs on docs.rs](https://docs.rs/workos)
 - [Changelog](https://github.com/workos/workos-rust/blob/main/CHANGELOG.md)
+- [V4 migration guide](https://github.com/workos/workos-rust/blob/main/docs/V4_MIGRATION_GUIDE.md), for the move from version 3 to version 4
 
 ## Installation
 
