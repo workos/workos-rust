@@ -266,6 +266,31 @@ jobs:
             echo "No CHANGELOG.md body for $TAG; keeping release-please default notes."
           fi
 
+  # The publish jobs use crates.io Trusted Publishing (OIDC), not a stored
+  # token. `rust-lang/crates-io-auth-action` exchanges the OIDC token of the job
+  # for a crates.io token. The crates.io token expires after 30 minutes.
+  #
+  # Each crate has one trusted publisher on crates.io (crate page, Settings >
+  # Trusted Publishing) with these values:
+  #
+  #   Repository owner:  workos
+  #   Repository name:   workos-rust
+  #   Workflow filename: release-please.yml
+  #   Environment name:  `release` for `workos`. For a provider crate, the name
+  #                      of the crate.
+  #
+  # Each job runs in the GitHub environment of its crate. crates.io gives a
+  # token only for the crates whose trusted publisher matches the environment of
+  # the job. Thus the token of one job cannot publish a different crate. A
+  # trusted publisher that has no environment name matches each environment, so
+  # each trusted publisher must have one. A new provider crate needs a new
+  # environment name and a new trusted publisher.
+  #
+  # A trusted publisher cannot publish the first release of a crate, and a crate
+  # that is not on crates.io cannot have a trusted publisher. Thus the publish
+  # job of a new crate fails for the first release. Publish that release with an
+  # API token: run `cargo publish --locked -p <crate>` from the release tag.
+  # Then add the trusted publisher to the crate.
   publish:
     needs: release-please
     if: needs.release-please.outputs.release_created == 'true'
@@ -342,7 +367,7 @@ jobs:
       && needs.release-please.outputs.github_actions_release_created == 'true'
       && (needs.publish.result == 'success' || needs.publish.result == 'skipped')
     runs-on: ubuntu-latest
-    environment: release
+    environment: workos-workload-identity-github-actions
     permissions:
       contents: read
       id-token: write
@@ -390,7 +415,7 @@ jobs:
       && needs.release-please.outputs.gcp_release_created == 'true'
       && (needs.publish.result == 'success' || needs.publish.result == 'skipped')
     runs-on: ubuntu-latest
-    environment: release
+    environment: workos-workload-identity-gcp
     permissions:
       contents: read
       id-token: write
@@ -438,7 +463,7 @@ jobs:
       && needs.release-please.outputs.aws_release_created == 'true'
       && (needs.publish.result == 'success' || needs.publish.result == 'skipped')
     runs-on: ubuntu-latest
-    environment: release
+    environment: workos-workload-identity-aws
     permissions:
       contents: read
       id-token: write
