@@ -1,0 +1,130 @@
+#!/usr/bin/env bash
+# Makes, or verifies, the crate file that a release publishes to crates.io.
+#
+# crates.io has no attestations. The release workflow makes a GitHub artifact
+# attestation for the crate file instead, before `cargo publish` uploads it.
+# The attestation is of use only if crates.io has the same file, so the
+# workflow runs this script two times:
+#
+#   package  before the attestation. Runs `cargo package` and copies
+#            <crate>-<version>.crate to the output directory. The copy has
+#            the name that the file has on crates.io, so the name in the
+#            attestation agrees with the name that a consumer sees.
+#   verify   after `cargo publish`. Compares the SHA-256 of the copy with the
+#            checksum that crates.io has for that version. `cargo package`
+#            writes the same bytes each time, so the two are the same unless
+#            something changed the package between the two steps.
+#
+# Usage: script/release-crate-file package <crate name> <output directory>
+#        script/release-crate-file verify  <crate name> <output directory>
+# Exit status: 0 the step is good, 1 crates.io does not have the attested
+# file, 2 the script itself could not run.
+
+set -euo pipefail
+
+ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+
+# A new version can take a moment to show in the sparse index. The test of
+# this script sets smaller values.
+INDEX_ATTEMPTS="${RELEASE_CRATE_FILE_INDEX_ATTEMPTS:-6}"
+INDEX_WAIT_SECONDS="${RELEASE_CRATE_FILE_INDEX_WAIT_SECONDS:-10}"
+
+broken() {
+  echo "error: $1" >&2
+  exit 2
+}
+
+usage() {
+  broken "usage: script/release-crate-file package|verify <crate name> <output directory>"
+}
+
+sha256_of() {
+  if command -v sha256sum >/dev/null 2>&1; then
+    sha256sum "$1" | cut -d ' ' -f 1
+  else
+    shasum -a 256 "$1" | cut -d ' ' -f 1
+  fi
+}
+
+[ "$#" -eq 3 ] || usage
+mode="$1"
+crate="$2"
+out_dir="$3"
+
+package() {
+  if [ -e "$out_dir" ] && [ -n "$(ls -A "$out_dir")" ]; then
+    broken "$out_dir is not empty"
+  fi
+
+  cd "$ROOT_DIR"
+  local metadata version target_dir source_file
+  metadata="$(cargo metadata --no-deps --format-version 1)" || broken "cargo metadata failed"
+  version="$(jq -r --arg crate "$crate" '.packages[] | select(.name == $crate) | .version' <<<"$metadata")"
+  [ -n "$version" ] || broken "$crate is not a crate of this workspace"
+  target_dir="$(jq -r '.target_directory' <<<"$metadata")"
+
+  # `cargo publish` builds the package before it uploads it, so this step
+  # does not build it a second time.
+  cargo package --locked --no-verify -p "$crate" || broken "cargo package failed"
+
+  source_file="$target_dir/package/$crate-$version.crate"
+  [ -f "$source_file" ] || broken "cargo package did not write $source_file"
+
+  mkdir -p "$out_dir"
+  cp "$source_file" "$out_dir/$crate-$version.crate"
+  echo "$(sha256_of "$out_dir/$crate-$version.crate")  $crate-$version.crate"
+}
+
+verify() {
+  local files=() file name version digest index_url index cksum
+  for file in "$out_dir"/*.crate; do
+    [ -f "$file" ] && files+=("$file")
+  done
+  [ "${#files[@]}" -eq 1 ] || broken "expected one crate file in $out_dir, found ${#files[@]}"
+  file="${files[0]}"
+  name="$(basename "$file" .crate)"
+
+  # A version starts with a digit. This also refuses the file of a crate with
+  # a longer name, such as workos-workload-identity-aws for workos.
+  version="${name#"$crate"-}"
+  if [ "$version" = "$name" ] || [[ ! "$version" =~ ^[0-9] ]]; then
+    broken "$(basename "$file") is not a file of $crate"
+  fi
+
+  # The sparse index has one JSON object per published version, with the
+  # SHA-256 of its crate file in `cksum`. This path is for names of four or
+  # more characters.
+  [ "${#crate}" -ge 4 ] || broken "the name $crate is too short for this script"
+  index_url="https://index.crates.io/${crate:0:2}/${crate:2:2}/$crate"
+  digest="$(sha256_of "$file")"
+
+  local index_read=false attempt
+  for attempt in $(seq "$INDEX_ATTEMPTS"); do
+    if index="$(curl --fail --silent --show-error --location "$index_url")"; then
+      index_read=true
+      cksum="$(jq -r -s --arg version "$version" '.[] | select(.vers == $version) | .cksum' <<<"$index")"
+      if [ -n "$cksum" ]; then
+        if [ "$cksum" = "$digest" ]; then
+          echo "ok: crates.io has the attested file of $crate $version (sha256:$digest)"
+          exit 0
+        fi
+        echo "error: crates.io does not have the attested file of $crate $version." >&2
+        echo "error: attested file: sha256:$digest" >&2
+        echo "error: crates.io:     sha256:$cksum" >&2
+        echo "error: The attestation of this release does not verify the published file." >&2
+        exit 1
+      fi
+    fi
+    [ "$attempt" -eq "$INDEX_ATTEMPTS" ] || sleep "$INDEX_WAIT_SECONDS"
+  done
+  "$index_read" || broken "could not read the crates.io index at $index_url"
+
+  echo "error: $crate $version is not on crates.io ($index_url)." >&2
+  exit 1
+}
+
+case "$mode" in
+  package) package ;;
+  verify) verify ;;
+  *) usage ;;
+esac

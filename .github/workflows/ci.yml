@@ -38,6 +38,12 @@ jobs:
       - name: Test the provider release check
         run: script/test-check-provider-release
 
+      # The script that makes the crate file for the release attestation, and
+      # that compares it with crates.io after the publish (see
+      # release-please.yml).
+      - name: Test the crate file script
+        run: script/test-release-crate-file
+
   # The workload identity provider crates are released one at a time, so each
   # is built and tested from its own directory, with only its own features.
   test-providers:

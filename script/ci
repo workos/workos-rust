@@ -34,3 +34,6 @@ done
 
 echo "==> script/test-check-provider-release"
 script/test-check-provider-release
+
+echo "==> script/test-release-crate-file"
+script/test-release-crate-file

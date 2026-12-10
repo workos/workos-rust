@@ -1,0 +1,120 @@
+#!/usr/bin/env bash
+# Tests script/release-crate-file.
+#
+# The `verify` cases use the crate file of a `workos` version that is on
+# crates.io, and they read the crates.io index. The `package` cases run in a
+# throwaway workspace with one small crate. Nothing is built.
+
+set -euo pipefail
+
+ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+WORK_DIR="$(mktemp -d)"
+trap 'rm -rf "$WORK_DIR"' EXIT
+
+SCRIPT="$ROOT_DIR/script/release-crate-file"
+
+# A `workos` version that is on crates.io, and one that never will be.
+PUBLISHED="3.7.0"
+UNPUBLISHED="999.0.0"
+
+# The case for a version that is not on crates.io must not wait for it.
+export RELEASE_CRATE_FILE_INDEX_ATTEMPTS=1
+export RELEASE_CRATE_FILE_INDEX_WAIT_SECONDS=0
+
+failures=0
+
+# expect <name> <expected exit status> <text the output must contain> <command...>
+expect() {
+  local name="$1" expected_status="$2" expected_text="$3"
+  shift 3
+
+  local output status=0
+  output="$("$@" 2>&1)" || status=$?
+  if [ "$status" -eq "$expected_status" ] && grep -qF -- "$expected_text" <<<"$output"; then
+    echo "ok: $name"
+  else
+    echo "FAILED: $name: expected exit status $expected_status and output containing \"$expected_text\"; got exit status $status and:"
+    echo "$output"
+    failures=$((failures + 1))
+  fi
+}
+
+# --- verify ---
+
+published_file="$WORK_DIR/workos-$PUBLISHED.crate"
+curl --fail --silent --show-error --location --output "$published_file" \
+  "https://static.crates.io/crates/workos/workos-$PUBLISHED.crate"
+
+# The file that crates.io has.
+mkdir "$WORK_DIR/same"
+cp "$published_file" "$WORK_DIR/same/"
+expect same 0 "crates.io has the attested file of workos $PUBLISHED" \
+  "$SCRIPT" verify workos "$WORK_DIR/same"
+
+# A file that is different from the file that crates.io has.
+mkdir "$WORK_DIR/different"
+cp "$published_file" "$WORK_DIR/different/"
+echo "changed" >>"$WORK_DIR/different/workos-$PUBLISHED.crate"
+expect different 1 "crates.io does not have the attested file of workos $PUBLISHED" \
+  "$SCRIPT" verify workos "$WORK_DIR/different"
+
+# A version that is not on crates.io.
+mkdir "$WORK_DIR/unpublished"
+cp "$published_file" "$WORK_DIR/unpublished/workos-$UNPUBLISHED.crate"
+expect unpublished 1 "workos $UNPUBLISHED is not on crates.io" \
+  "$SCRIPT" verify workos "$WORK_DIR/unpublished"
+
+# The file of a crate with a longer name is not a file of `workos`. That is
+# an error of the script itself, not a result.
+mkdir "$WORK_DIR/other-crate"
+cp "$published_file" "$WORK_DIR/other-crate/workos-workload-identity-aws-0.1.0.crate"
+expect other-crate 2 "is not a file of workos" \
+  "$SCRIPT" verify workos "$WORK_DIR/other-crate"
+
+# So is a directory with no crate file.
+mkdir "$WORK_DIR/empty"
+expect empty 2 "expected one crate file" \
+  "$SCRIPT" verify workos "$WORK_DIR/empty"
+
+# --- package ---
+
+workspace="$WORK_DIR/workspace"
+mkdir -p "$workspace/script" "$workspace/src"
+cp "$SCRIPT" "$workspace/script/"
+touch "$workspace/src/lib.rs"
+cat >"$workspace/Cargo.toml" <<EOF
+[package]
+name = "small-crate"
+version = "0.1.0"
+edition = "2021"
+description = "A crate for the test of script/release-crate-file"
+license = "MIT"
+EOF
+(cd "$workspace" && cargo generate-lockfile --offline)
+
+expect package 0 "small-crate-0.1.0.crate" \
+  "$workspace/script/release-crate-file" package small-crate "$WORK_DIR/first"
+
+# The attestation depends on this: a second run writes the same bytes.
+expect package-again 0 "small-crate-0.1.0.crate" \
+  "$workspace/script/release-crate-file" package small-crate "$WORK_DIR/second"
+if cmp -s "$WORK_DIR/first/small-crate-0.1.0.crate" "$WORK_DIR/second/small-crate-0.1.0.crate"; then
+  echo "ok: package-same-bytes"
+else
+  echo "FAILED: package-same-bytes: two runs of cargo package wrote different files"
+  failures=$((failures + 1))
+fi
+
+# An output directory with a file in it could hold the file of a different
+# release, so the script does not write to it.
+expect not-empty 2 "is not empty" \
+  "$workspace/script/release-crate-file" package small-crate "$WORK_DIR/first"
+
+# A crate name the workspace does not have.
+expect unknown-crate 2 "no-such-crate is not a crate of this workspace" \
+  "$workspace/script/release-crate-file" package no-such-crate "$WORK_DIR/third"
+
+if [ "$failures" -ne 0 ]; then
+  echo "$failures case(s) failed"
+  exit 1
+fi
