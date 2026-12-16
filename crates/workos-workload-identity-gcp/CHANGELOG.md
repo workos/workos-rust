@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.1](https://github.com/workos/workos-rust/compare/workos-workload-identity-gcp-v0.1.0...workos-workload-identity-gcp-v0.1.1) (2026-12-16)
+
+
+### Bug Fixes
+
+* **deps:** update minor and patch updates ([#198](https://github.com/workos/workos-rust/issues/198)) ([3545f95](https://github.com/workos/workos-rust/commit/3545f9581dc886f5171c3843f9c75a990f10e85d))
+
 ## 0.1.0 (2026-12-10)
 
 
