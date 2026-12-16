@@ -23,7 +23,7 @@ categories = ["authentication"]
 workos = { version = "4.0.0", path = "../..", default-features = false }
 # The metadata server is plain HTTP on a link-local address, so no TLS backend
 # is enabled here and none is forced on the application.
-reqwest = { version = "0.12", default-features = false }
+reqwest = { version = "0.13", default-features = false }
 async-trait = "0.1"
 
 [dev-dependencies]

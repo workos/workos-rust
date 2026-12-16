@@ -18,6 +18,22 @@
       "internalChecksFilter": "none",
       "semanticCommitType": "fix",
       "semanticCommitScope": "deps:crypto"
+    },
+    {
+      "description": "Do not update the AWS SDK crates. The releases after aws-config 1.8.13, aws-sdk-sts 1.97.0 and aws-smithy-http-client 1.1.9 need Rust 1.91 or later. The minimum Rust version of this repository is 1.88. Remove this rule when the minimum Rust version increases.",
+      "matchPackageNames": [
+        "aws-config",
+        "aws-sdk-sts",
+        "aws-smithy-http-client"
+      ],
+      "enabled": false
+    },
+    {
+      "description": "Do not update rust-toolchain.toml. This file pins the minimum Rust version, as the README says.",
+      "matchFileNames": [
+        "rust-toolchain.toml"
+      ],
+      "enabled": false
     }
   ]
 }

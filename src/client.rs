@@ -730,6 +730,9 @@ impl ClientBuilder {
     /// HTTP header value (e.g. it contains control bytes), or if both an API
     /// key and [`Self::credentials`] are set. Use [`Self::try_build`] to
     /// surface those failures as errors instead.
+    ///
+    /// Also panics in the condition that the `Panics` section of
+    /// [`Self::try_build`] gives.
     pub fn build(self) -> Client {
         // Re-use the validating path and unwrap unconditionally; previously
         // we accepted invalid header bytes silently and produced a client
@@ -746,6 +749,12 @@ impl ClientBuilder {
     /// header, or if both an API key and [`Self::credentials`] are set.
     /// Prefer this over [`Self::build`] when the API key comes from untrusted
     /// input.
+    ///
+    /// # Panics
+    ///
+    /// Panics if no transport is set with [`Self::transport`] and `reqwest`
+    /// cannot start its TLS backend. On Linux with the `rustls-tls` feature,
+    /// that occurs when the system has no CA certificates.
     pub fn try_build(self) -> Result<Client, Error> {
         let api_key = self.api_key.unwrap_or_default();
         let timeout = self.timeout.unwrap_or(DEFAULT_TIMEOUT);
