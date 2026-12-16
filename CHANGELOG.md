@@ -7,11 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [4.0.1](https://github.com/workos/workos-rust/compare/v4.0.0...v4.0.1) (2026-12-16)
 
-
 ### Bug Fixes
 
 * **deps:crypto:** update rust crate aws-lc-rs to v1.20.0 ([#197](https://github.com/workos/workos-rust/issues/197)) ([f12a55b](https://github.com/workos/workos-rust/commit/f12a55b7c8f48abaefde803d8c0d0dd16d77f15c))
-* **deps:** update minor and patch updates ([#198](https://github.com/workos/workos-rust/issues/198)) ([3545f95](https://github.com/workos/workos-rust/commit/3545f9581dc886f5171c3843f9c75a990f10e85d))
+
+* [#198](https://github.com/workos/workos-rust/pull/198) fix(deps): update `reqwest` to 0.13, and minor and patch updates
+
+  **⚠️ An action can be necessary**
+
+  This release changes `reqwest` from 0.12 to 0.13. [Section 7 of the v4 migration guide](https://github.com/workos/workos-rust/blob/main/docs/V4_MIGRATION_GUIDE.md#7-dependencies) gives the full instructions.
+
+  * **A shared `reqwest` client**: `ReqwestTransport::from_client` now takes a `reqwest::Client` from `reqwest` 0.13. With a client from `reqwest` 0.12, the compiler gives `error[E0308]: mismatched types`. Change `reqwest` to 0.13 in your crate.
+  * **TLS root certificates**: With the `rustls-tls` feature (the default), the SDK now uses the trust store of the operating system. It no longer uses a bundled copy of the Mozilla root certificates. On Linux, `Client::new` panics if the system has no CA certificates. Install the `ca-certificates` package in your container image, or set the `SSL_CERT_FILE` environment variable.
+
+  **Dependencies**
+  * `base64` 0.23. This crate is internal to the SDK.
 
 ## [4.0.0](https://github.com/workos/workos-rust/compare/v3.7.0...v4.0.0) (2026-12-10)
 
