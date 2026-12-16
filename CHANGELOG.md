@@ -5,6 +5,14 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [4.0.1](https://github.com/workos/workos-rust/compare/v4.0.0...v4.0.1) (2026-12-16)
+
+
+### Bug Fixes
+
+* **deps:crypto:** update rust crate aws-lc-rs to v1.20.0 ([#197](https://github.com/workos/workos-rust/issues/197)) ([f12a55b](https://github.com/workos/workos-rust/commit/f12a55b7c8f48abaefde803d8c0d0dd16d77f15c))
+* **deps:** update minor and patch updates ([#198](https://github.com/workos/workos-rust/issues/198)) ([3545f95](https://github.com/workos/workos-rust/commit/3545f9581dc886f5171c3843f9c75a990f10e85d))
+
 ## [4.0.0](https://github.com/workos/workos-rust/compare/v3.7.0...v4.0.0) (2026-12-10)
 
 ### ⚠ BREAKING CHANGES
