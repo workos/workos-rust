@@ -1,6 +1,6 @@
 # V4 Migration Guide
 
-This guide lists the breaking changes between `workos` 3.7.0 and 4.0.0. For each change, it shows how to update your code.
+This guide lists the breaking changes between `workos` 3.7.0 and 4.0.0. For each change, it shows how to update your code. Section 7 also gives the change of `reqwest` in version 4.0.1.
 
 ## At a Glance
 
@@ -10,8 +10,9 @@ This guide lists the breaking changes between `workos` 3.7.0 and 4.0.0. For each
 - Three fields are now an `Option`, and nine structs have new fields.
 - The `workos::Error` enum has a new variant.
 - The SDK now requires `jsonwebtoken` 10.4.0, and the session verifier has new rules.
+- Version 4.0.1 changes `reqwest` from 0.12 to 0.13. This changes the type that `ReqwestTransport::from_client` takes and the source of the TLS root certificates.
 
-The JSON that the SDK sends and reads does not change. The compiler reports each of these changes, with the exception of the session rules in section 8.
+The JSON that the SDK sends and reads does not change. The compiler reports each of these changes, with the exception of the session rules in section 8 and the TLS root certificates in section 7.
 
 ## How to Upgrade
 
@@ -36,6 +37,7 @@ The JSON that the SDK sends and reads does not change. The compiler reports each
 | ``error[E0308]: mismatched types``, with ``expected `Option<String>`, found `String` `` | 4 |
 | ``error[E0063]: missing fields `allowed_auth_methods` and `permissions_enforcement` in initializer of `AgentBlueprintsCreateRequest` `` | 5 |
 | ``error[E0004]: non-exhaustive patterns: `&workos::Error::WorkloadIdentity(_)` not covered`` | 6 |
+| ``error[E0308]: mismatched types``, with ``two different versions of crate `reqwest` are being used`` | 7 |
 
 ## 1. Acronyms in Names
 
@@ -380,7 +382,55 @@ The SDK requires an exact version of `jsonwebtoken`. That version changes from `
 
 The SDK now enables the `rt` feature of `tokio`.
 
-The minimum Rust version (1.88) and the crate features (`rustls-tls` and `native-tls`) do not change.
+The minimum Rust version (1.88) and the names of the crate features (`rustls-tls` and `native-tls`) do not change.
+
+### `reqwest` 0.13 in version 4.0.1
+
+Version 4.0.0 uses `reqwest` 0.12. Version 4.0.1 and later versions use `reqwest` 0.13. This change has two effects.
+
+#### The type that `ReqwestTransport::from_client` takes
+
+`ReqwestTransport::from_client` takes a `reqwest::Client`. From version 4.0.1, that client must come from `reqwest` 0.13. If your crate gives it a client from `reqwest` 0.12, the compiler gives this error:
+
+```text
+error[E0308]: mismatched types
+...
+note: two different versions of crate `reqwest` are being used; two types coming from two different versions of the same crate are different types even if they look the same
+```
+
+To correct the error, change the `reqwest` dependency in your `Cargo.toml`.
+
+Before:
+
+```toml
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls"] }
+```
+
+After:
+
+```toml
+reqwest = { version = "0.13", default-features = false, features = ["rustls"] }
+```
+
+In `reqwest` 0.13, the `rustls-tls` feature has the name `rustls`, and the `query` and `form` features are not default features. The `rustls-tls` feature of `workos` keeps its name.
+
+If your crate does not call `ReqwestTransport::from_client`, this change does not stop the compilation of your code.
+
+#### The TLS root certificates
+
+The compiler cannot report this change. It applies to the `rustls-tls` feature, which is the default.
+
+Version 4.0.0 uses a bundled copy of the Mozilla root certificates. Version 4.0.1 uses the trust store of the operating system.
+
+On Linux, the system must have CA certificates. If it has none, `Client::new` and the `build` methods of `ClientBuilder` panic. The panic message contains `No CA certificates were loaded from the system`. Some container images, for example `debian:bookworm-slim`, have no CA certificates. Do one of these steps:
+
+- Install the CA certificates in the image. For Debian and Ubuntu:
+
+  ```dockerfile
+  RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates
+  ```
+
+- Set the `SSL_CERT_FILE` environment variable to the path of a PEM file that contains the root certificates.
 
 ## 8. Session Verification
 

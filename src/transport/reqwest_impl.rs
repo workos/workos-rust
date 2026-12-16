@@ -18,6 +18,10 @@ pub struct ReqwestTransport {
 impl ReqwestTransport {
     /// Build a transport from an existing `reqwest::Client` — useful when you
     /// want to share a connection pool with other code.
+    ///
+    /// The client must be a `reqwest` 0.13 client. This crate uses `reqwest`
+    /// 0.13, and a client from a different `reqwest` version has a different
+    /// type. The compiler then gives error E0308.
     pub fn from_client(client: reqwest::Client) -> Self {
         Self { inner: client }
     }
@@ -28,6 +32,10 @@ impl ReqwestTransport {
     ///
     /// Panics if the platform TLS backend cannot be initialized — matches the
     /// behavior of [`reqwest::Client::new`].
+    ///
+    /// With the `rustls-tls` feature, `reqwest` gets the root certificates from
+    /// the trust store of the operating system. On Linux, this function panics
+    /// if the system has no CA certificates.
     #[allow(clippy::expect_used)]
     pub fn with_timeout(timeout: Duration) -> Self {
         let inner = reqwest::Client::builder()

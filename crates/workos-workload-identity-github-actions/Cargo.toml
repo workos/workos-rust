@@ -18,7 +18,9 @@ default = ["rustls-tls"]
 # TLS backend for the request to GitHub's token endpoint. Mirrors the `workos`
 # features of the same names; pick one.
 native-tls = ["reqwest/native-tls"]
-rustls-tls = ["reqwest/rustls-tls"]
+# reqwest 0.13 gave the name `rustls` to its `rustls-tls` feature. This crate
+# keeps the name `rustls-tls`, as `workos` does.
+rustls-tls = ["reqwest/rustls"]
 
 [dependencies]
 # Only for the `IdentityTokenProvider` trait. Caret range: any release of the

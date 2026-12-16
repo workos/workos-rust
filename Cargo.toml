@@ -28,7 +28,11 @@ default = ["rustls-tls"]
 # default features and supply your own `HttpTransport` impl (e.g. for WASM or
 # to share a request pipeline with the rest of your app) instead.
 native-tls = ["dep:reqwest", "reqwest/native-tls"]
-rustls-tls = ["dep:reqwest", "reqwest/rustls-tls"]
+# reqwest 0.13 gave the name `rustls` to its `rustls-tls` feature. This crate
+# keeps the name `rustls-tls`, thus the feature list of an application does
+# not change. With `reqwest/rustls`, the certificate checks use the trust store
+# of the operating system.
+rustls-tls = ["dep:reqwest", "reqwest/rustls"]
 
 [dependencies]
 reqwest = { version = "0.13", default-features = false, features = [

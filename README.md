@@ -366,6 +366,37 @@ Supported crate features:
 | `rustls-tls` | yes     | Enables the bundled `reqwest` transport using `rustls` for TLS.                      |
 | `native-tls` | no      | Enables the bundled `reqwest` transport using the platform native TLS stack.         |
 
+### TLS root certificates
+
+From version 4.0.1, the bundled transport uses `reqwest` 0.13. With the `rustls-tls` feature, `reqwest` 0.13 gets the root certificates from the trust store of the operating system. Version 4.0.0 and earlier versions use a bundled copy of the Mozilla root certificates.
+
+On Linux, the system must have CA certificates. If it has none, `Client::new` and the `build` methods of `ClientBuilder` panic. The panic message contains `No CA certificates were loaded from the system`. Some container images, for example `debian:bookworm-slim`, have no CA certificates. Do one of these steps:
+
+- Install the CA certificates in the image. For Debian and Ubuntu:
+
+  ```dockerfile
+  RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates
+  ```
+
+- Set the `SSL_CERT_FILE` environment variable to the path of a PEM file that contains the root certificates.
+
+### A shared `reqwest` client
+
+To use your `reqwest::Client` for the requests of the SDK, give it to `ReqwestTransport::from_client`:
+
+```rust
+let shared = reqwest::Client::new();
+let transport: workos::transport::SharedTransport =
+    std::sync::Arc::new(workos::transport::ReqwestTransport::from_client(shared));
+
+let client = workos::Client::builder()
+    .api_key("sk_...")
+    .transport(transport)
+    .build();
+```
+
+The client must come from `reqwest` 0.13, the version that the SDK uses from version 4.0.1. With a client from `reqwest` 0.12, the compiler gives `error[E0308]: mismatched types`. The [v4 migration guide](https://github.com/workos/workos-rust/blob/main/docs/V4_MIGRATION_GUIDE.md#7-dependencies) shows how to update.
+
 ## More Information
 
 - [WorkOS Docs](https://workos.com/docs)
