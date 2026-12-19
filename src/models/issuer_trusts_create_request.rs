@@ -7,9 +7,9 @@ use crate::enums::*;
 use serde::{Deserialize, Serialize};
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct IssuerTrustsCreateRequest {
-    /// The type of issuer, which identifies who operates it.
+    /// The type of issuer, which identifies who operates it. `openai` is accepted only when OpenAI-issued auth is enabled for your team.
     #[serde(rename = "type")]
-    pub type_: String,
+    pub type_: IssuerTrustsCreateRequestType,
     /// The issuer URL. WorkOS fetches the issuer's OpenID configuration to confirm it before creating the trust.
     pub issuer: String,
 }
