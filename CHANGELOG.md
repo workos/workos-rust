@@ -5,6 +5,29 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [4.1.0](https://github.com/workos/workos-rust/compare/v4.0.1...v4.1.0) (2026-12-19)
+
+
+### Features
+
+* **directory_sync:** Add directory sync API surface ([#205](https://github.com/workos/workos-rust/issues/205)) ([2bc6b1b](https://github.com/workos/workos-rust/commit/2bc6b1b31da9051c621ab282694704768cdf6462))
+* **events:** Add enum `IssuerTrustType` ([#205](https://github.com/workos/workos-rust/issues/205)) ([2bc6b1b](https://github.com/workos/workos-rust/commit/2bc6b1b31da9051c621ab282694704768cdf6462))
+* **multi_factor_auth:** Add MFA API surface ([#205](https://github.com/workos/workos-rust/issues/205)) ([2bc6b1b](https://github.com/workos/workos-rust/commit/2bc6b1b31da9051c621ab282694704768cdf6462))
+* **organizations:** Add organization API surface ([#205](https://github.com/workos/workos-rust/issues/205)) ([2bc6b1b](https://github.com/workos/workos-rust/commit/2bc6b1b31da9051c621ab282694704768cdf6462))
+* **pipes:** Add Pipes API surface ([#205](https://github.com/workos/workos-rust/issues/205)) ([2bc6b1b](https://github.com/workos/workos-rust/commit/2bc6b1b31da9051c621ab282694704768cdf6462))
+* **sso:** Add SSO API surface ([#205](https://github.com/workos/workos-rust/issues/205)) ([2bc6b1b](https://github.com/workos/workos-rust/commit/2bc6b1b31da9051c621ab282694704768cdf6462))
+* **user_management:** Update user management API surface ([#205](https://github.com/workos/workos-rust/issues/205)) ([2bc6b1b](https://github.com/workos/workos-rust/commit/2bc6b1b31da9051c621ab282694704768cdf6462))
+* **webhooks:** Add webhook API surface ([#205](https://github.com/workos/workos-rust/issues/205)) ([2bc6b1b](https://github.com/workos/workos-rust/commit/2bc6b1b31da9051c621ab282694704768cdf6462))
+
+
+### Bug Fixes
+
+* **events:** Update events API surface ([#205](https://github.com/workos/workos-rust/issues/205)) ([2bc6b1b](https://github.com/workos/workos-rust/commit/2bc6b1b31da9051c621ab282694704768cdf6462))
+* **organizations:** Update organization API surface ([#205](https://github.com/workos/workos-rust/issues/205)) ([2bc6b1b](https://github.com/workos/workos-rust/commit/2bc6b1b31da9051c621ab282694704768cdf6462))
+* **pipes:** Update Pipes API surface ([#205](https://github.com/workos/workos-rust/issues/205)) ([2bc6b1b](https://github.com/workos/workos-rust/commit/2bc6b1b31da9051c621ab282694704768cdf6462))
+* **user_management:** Update user management documentation ([#205](https://github.com/workos/workos-rust/issues/205)) ([2bc6b1b](https://github.com/workos/workos-rust/commit/2bc6b1b31da9051c621ab282694704768cdf6462))
+* **vault:** Update vault documentation ([#205](https://github.com/workos/workos-rust/issues/205)) ([2bc6b1b](https://github.com/workos/workos-rust/commit/2bc6b1b31da9051c621ab282694704768cdf6462))
+
 ## [4.0.1](https://github.com/workos/workos-rust/compare/v4.0.0...v4.0.1) (2026-12-16)
 
 ### Bug Fixes
