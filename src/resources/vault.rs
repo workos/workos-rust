@@ -257,7 +257,7 @@ impl<'a> VaultApi<'a> {
 
     /// Create a data key
     ///
-    /// Generate an isolated encryption key for local encryption operations.
+    /// Generate a data key for local encryption based on the provided key context. Store the encrypted data key in your application; you can't retrieve it after generation. If the data key is wrapped by a WorkOS-managed key, only an API key from the environment that created it can decrypt the returned `encrypted_keys` value. See [Working across environments](https://workos.com/docs/vault/environments) for the customer-managed key exception.
     pub async fn create_data_key(
         &self,
         params: CreateDataKeyParams,
@@ -280,7 +280,7 @@ impl<'a> VaultApi<'a> {
 
     /// Decrypt a data key
     ///
-    /// Decrypt a previously encrypted data key from WorkOS Vault.
+    /// Decrypt a previously encrypted data key from WorkOS Vault. If the data key was wrapped by a WorkOS-managed key, use an API key from the environment that created it. If it was wrapped by a customer-managed key, the calling environment must have the same key configured. A `400` response has an `error` of `No valid key in metadata` or `Invalid request parameters`. See [decrypt errors and troubleshooting](https://workos.com/docs/vault/environments#troubleshoot-decryption).
     pub async fn create_decrypt(
         &self,
         params: CreateDecryptParams,
@@ -324,9 +324,9 @@ impl<'a> VaultApi<'a> {
             .await
     }
 
-    /// Re-encrypt a data key
+    /// Rekey a data key
     ///
-    /// Decrypt an existing data key and re-encrypt it under a new key context.
+    /// Re-encrypt an existing data key under a new key context without re-encrypting the underlying data. Rekey operates within the calling WorkOS environment; it can't transfer a data key between environments. If the encrypted data key has multiple key entries, Vault uses the first entry it can decrypt. If none can be decrypted, Vault returns `400` with `{"error": "No valid key in metadata"}`.
     pub async fn create_rekey(
         &self,
         params: CreateRekeyParams,
