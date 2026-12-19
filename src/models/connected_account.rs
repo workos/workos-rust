@@ -52,10 +52,11 @@ pub struct ConnectedAccount {
     pub established_by_user_id: Option<String>,
     /// Why WorkOS put the connection in its current `state`, or `null` when there is no WorkOS-recorded reason:
     /// - `establishing_member_membership_ended`: The member who established this organization-owned connection is no longer an active member of the organization, so its credentials were cleared. An organization admin must provide new credentials.
+    /// - `client_rejected`: The authorization server of an MCP server refused the connection's OAuth client while refreshing it, for example because the client was deleted. The user must reconnect.
     ///
     /// Additional values may be added; treat an unrecognized value as an unknown reason.
     #[serde(skip_serializing_if = "Option::is_none", default)]
-    pub state_reason: Option<String>,
+    pub state_reason: Option<ConnectedAccountStateReason>,
     /// The timestamp when the connection was created.
     pub created_at: String,
     /// The timestamp when the connection was last updated.
