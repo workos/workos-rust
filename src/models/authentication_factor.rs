@@ -20,6 +20,9 @@ pub struct AuthenticationFactor {
     /// SMS-based authentication factor details.
     #[serde(skip_serializing_if = "Option::is_none", default)]
     pub sms: Option<AuthenticationFactorSms>,
+    /// The timestamp when the authentication factor was last verified, or `null` if it has never been verified.
+    #[serde(skip_serializing_if = "Option::is_none", default)]
+    pub last_verified_at: Option<String>,
     /// TOTP-based authentication factor details.
     #[serde(skip_serializing_if = "Option::is_none", default)]
     pub totp: Option<AuthenticationFactorTotp>,
