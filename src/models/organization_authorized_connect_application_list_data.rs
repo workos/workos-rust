@@ -16,6 +16,8 @@ pub struct OrganizationAuthorizedConnectApplicationListData {
     /// The OAuth resource associated with the authorized connect application, if one was requested.
     #[serde(skip_serializing_if = "Option::is_none", default)]
     pub oauth_resource: Option<String>,
+    /// The ID of the organization the user authorized the application for.
+    pub organization_id: String,
     pub application: ConnectApplication,
     /// The ID of the user who authorized the application.
     pub user_id: String,

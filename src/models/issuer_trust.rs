@@ -15,7 +15,7 @@ pub struct IssuerTrust {
     pub organization_id: String,
     /// The type of issuer, which identifies who operates it.
     #[serde(rename = "type")]
-    pub type_: String,
+    pub type_: IssuerTrustType,
     /// The issuer URL. ID-JAGs whose `iss` claim equals this URL are exchanged for access tokens scoped to the Organization.
     pub issuer: String,
     /// Whether ID-JAGs from the issuer are accepted. A trust is created disabled.

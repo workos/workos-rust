@@ -7,6 +7,7 @@ use std::str::FromStr;
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 #[non_exhaustive]
 pub enum DsyncActivatedDataType {
+    AuthentikScimV20,
     AzureScimV20,
     Bamboohr,
     BreatheHr,
@@ -43,6 +44,7 @@ impl DsyncActivatedDataType {
     #[allow(deprecated)]
     pub fn as_str(&self) -> &str {
         match self {
+            Self::AuthentikScimV20 => "authentik scim v2.0",
             Self::AzureScimV20 => "azure scim v2.0",
             Self::Bamboohr => "bamboohr",
             Self::BreatheHr => "breathe hr",
@@ -88,6 +90,7 @@ impl FromStr for DsyncActivatedDataType {
     #[allow(deprecated)]
     fn from_str(s: &str) -> Result<Self, Self::Err> {
         Ok(match s {
+            "authentik scim v2.0" => Self::AuthentikScimV20,
             "azure scim v2.0" => Self::AzureScimV20,
             "bamboohr" => Self::Bamboohr,
             "breathe hr" => Self::BreatheHr,

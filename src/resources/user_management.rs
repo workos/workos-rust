@@ -1220,6 +1220,9 @@ pub struct ListUserAuthorizedApplicationsParams {
     /// Defaults to `desc`.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub order: Option<PaginationOrder>,
+    /// The ID of the organization to filter authorized applications by. When provided, only applications the user authorized for that organization are returned.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub organization_id: Option<String>,
 }
 
 impl Default for ListUserAuthorizedApplicationsParams {
@@ -1230,6 +1233,7 @@ impl Default for ListUserAuthorizedApplicationsParams {
             after: Default::default(),
             limit: Some(10),
             order: Some(PaginationOrder::Desc),
+            organization_id: Default::default(),
         }
     }
 }
@@ -3125,7 +3129,7 @@ impl<'a> UserManagementApi<'a> {
 
     /// Delete an authorized application
     ///
-    /// Delete an existing Authorized Connect Application.
+    /// Revoke an authorized Connect application for a user. Passing an authorized application ID (`authorized_connect_app_...`) revokes that authorization (along with any sibling authorizations sharing consent through the same OAuth resource template); passing an application ID or client ID revokes all authorizations for the user and application.
     pub async fn delete_user_authorized_application(
         &self,
         application_id: &str,

@@ -6,6 +6,7 @@
     "profile",
     "email"
   ],
+  "organization_id": "org_01EHZNVPK3SFK441A1RGBFSHRT",
   "application": {
     "object": "connect_application",
     "id": "conn_app_01HXYZ123456789ABCDEFGHIJ",
