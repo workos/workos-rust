@@ -42,6 +42,9 @@ pub enum CreateWebhookEndpointEvents {
     RadarChallengeCreated,
     AuthenticationRadarRiskDetected,
     AuthenticationReauthenticationSucceeded,
+    AuthenticationFactorCreated,
+    AuthenticationFactorDeleted,
+    AuthenticationFactorVerified,
     ApiKeyCreated,
     ApiKeyRevoked,
     ApiKeyUpdated,
@@ -187,6 +190,9 @@ impl CreateWebhookEndpointEvents {
             Self::AuthenticationReauthenticationSucceeded => {
                 "authentication.reauthentication_succeeded"
             }
+            Self::AuthenticationFactorCreated => "authentication_factor.created",
+            Self::AuthenticationFactorDeleted => "authentication_factor.deleted",
+            Self::AuthenticationFactorVerified => "authentication_factor.verified",
             Self::ApiKeyCreated => "api_key.created",
             Self::ApiKeyRevoked => "api_key.revoked",
             Self::ApiKeyUpdated => "api_key.updated",
@@ -351,6 +357,9 @@ impl FromStr for CreateWebhookEndpointEvents {
             "authentication.reauthentication_succeeded" => {
                 Self::AuthenticationReauthenticationSucceeded
             }
+            "authentication_factor.created" => Self::AuthenticationFactorCreated,
+            "authentication_factor.deleted" => Self::AuthenticationFactorDeleted,
+            "authentication_factor.verified" => Self::AuthenticationFactorVerified,
             "api_key.created" => Self::ApiKeyCreated,
             "api_key.revoked" => Self::ApiKeyRevoked,
             "api_key.updated" => Self::ApiKeyUpdated,
