@@ -465,6 +465,7 @@ fn verification_key(key: &Jwk) -> Option<DecodingKey> {
             EllipticCurve::P256 | EllipticCurve::Ed25519 => 32,
             EllipticCurve::P384 => 48,
             EllipticCurve::P521 => 66,
+            _ => return false,
         };
         URL_SAFE_NO_PAD
             .decode(coordinate)
