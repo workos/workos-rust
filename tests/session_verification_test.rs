@@ -221,7 +221,8 @@ fn eddsa_token(claims: &Value, key: &Ed25519KeyPair, kid: &str) -> String {
 fn mac_token(algorithm: Algorithm, claims: &Value, secret: &[u8], kid: &str) -> String {
     let mut header = Header::new(algorithm);
     header.kid = Some(kid.to_string());
-    encode(&header, claims, &EncodingKey::from_secret(secret)).unwrap()
+    let key = EncodingKey::from_secret(secret).unwrap();
+    encode(&header, claims, &key).unwrap()
 }
 
 /// An RSA key pair that one test run generates.
@@ -464,7 +465,7 @@ async fn forged_malformed_unsigned_and_wrong_algorithm_tokens_fail_closed() {
     let hmac = encode(
         &Header::new(Algorithm::HS256),
         &claims(),
-        &EncodingKey::from_secret(b"cookie-password"),
+        &EncodingKey::from_secret(b"cookie-password").unwrap(),
     )
     .unwrap();
     for jwt in [
@@ -1049,9 +1050,7 @@ async fn algorithm_confusion_tokens_are_rejected() {
         serde_json::to_vec(&ec.jwk("ec")).unwrap(),
     ] {
         for kid in ["trusted", "ec"] {
-            let mut header = Header::new(Algorithm::HS256);
-            header.kid = Some(kid.to_string());
-            tokens.push(encode(&header, &claims, &EncodingKey::from_secret(&secret)).unwrap());
+            tokens.push(mac_token(Algorithm::HS256, &claims, &secret, kid));
         }
     }
 
@@ -1456,6 +1455,7 @@ async fn keys_with_a_curve_name_or_a_coordinate_size_that_does_not_fit_are_rejec
         // A P-256 point with the name of a different curve.
         (changed(p256.jwk("key"), "crv", json!("P-521")), &es256),
         (changed(p256.jwk("key"), "crv", json!("Ed25519")), &es256),
+        (changed(p256.jwk("key"), "crv", json!("secp256k1")), &es256),
         (changed(p256.jwk("key"), "crv", json!("p-256")), &es256),
         // The P-384 point with the correct name, divided into 47 and 49 bytes.
         (divided(&p384, "P-384", 47), &es384),
