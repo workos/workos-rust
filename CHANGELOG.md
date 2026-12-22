@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [4.1.1](https://github.com/workos/workos-rust/compare/v4.1.0...v4.1.1) (2026-12-22)
+
+
+### Bug Fixes
+
+* **deps:crypto:** update rust crate jsonwebtoken to v12 ([#207](https://github.com/workos/workos-rust/issues/207)) ([ea83eaa](https://github.com/workos/workos-rust/commit/ea83eaa087633f0369d912c7f1895771327c4eec))
+
 ## [4.1.0](https://github.com/workos/workos-rust/compare/v4.0.1...v4.1.0) (2026-12-19)
 
 * [#205](https://github.com/workos/workos-rust/pull/205) feat(generated): regenerate from spec (13 changes)
